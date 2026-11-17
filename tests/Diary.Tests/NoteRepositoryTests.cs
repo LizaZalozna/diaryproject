@@ -26,6 +26,23 @@ public sealed class NoteRepositoryTests : IDisposable
     private static Note NewNote(string title, DateTime createdAt, string userId = UserId) =>
         new(0, userId, title, "Текст нотатки", "Study", AccessLevel.Private, createdAt);
 
+    [Fact]
+    public void Constructor_ClosedConnection_OpensItAndCreatesTable()
+    {
+        using var closed = new SqliteConnection("Data Source=:memory:");
+
+        var repository = new NoteRepository(closed);
+
+        Assert.Equal(System.Data.ConnectionState.Open, closed.State);
+        Assert.Empty(repository.ListByPeriod(UserId, DateTime.MinValue, DateTime.MaxValue));
+    }
+
+    [Fact]
+    public void Constructor_NullConnection_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => new NoteRepository(null!));
+    }
+
     [Fact] // TC-23
     public void Add_ValidNote_ReturnsIdAndNoteIsStored()
     {
