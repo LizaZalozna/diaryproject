@@ -12,24 +12,60 @@
 | `NoteRepository` | збереження, редагування, видалення, список нотаток (SQLite) | SCRUM-7, SCRUM-11, SCRUM-13, SCRUM-19 |
 | `StorageLimit`, `StorageService` | ліміт сховища медіа і сповіщення через `INotifier` | SCRUM-39 |
 
-## Запуск
+## Підготовка середовища
 
-Потрібен .NET SDK 8.0. Команди однакові для Windows, Linux і macOS:
+Потрібен .NET SDK 8.0 (версія задана в `global.json`, підходить будь-яка 8.0.1xx або новіша 8.0.x).
+
+| Дія | Windows (PowerShell) | Linux / macOS (bash, zsh) |
+|---|---|---|
+| Встановити SDK | `winget install Microsoft.DotNet.SDK.8` | Linux: `sudo apt install dotnet-sdk-8.0`; macOS: інсталятор з https://dotnet.microsoft.com/download/dotnet/8.0 |
+| Перевірити версію | `dotnet --version` | `dotnet --version` |
+| Клонувати репозиторій | `git clone https://github.com/flovnes/diaryproject.git` | те саме |
+| Відновити інструменти (ReportGenerator) | `dotnet tool restore` | `dotnet tool restore` |
+
+Пакети й інструменти мають зафіксовані версії (`Diary.Tests.csproj`, `.config/dotnet-tools.json`), тому на всіх ОС збирається те саме.
+
+## Запуск тестів
+
+Одна команда, однакова для Windows, Linux і macOS:
 
 ```bash
 dotnet test
 ```
 
-Запуск одного класу тестів:
+Один клас або один тест:
 
 ```bash
 dotnet test --filter "FullyQualifiedName~NoteValidatorTests"
+dotnet test --filter "FullyQualifiedName~ValidateTitle_EmptyTitle_ThrowsWithFigmaMessage"
 ```
+
+## Покриття коду
+
+Покриття рядків і гілок збирає coverlet, HTML-звіт будує ReportGenerator. Згенерований компілятором код виключено в `coverlet.runsettings`.
+
+Windows (PowerShell):
+
+```powershell
+dotnet test --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory TestResults
+dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:Html
+start coverage-report/index.html
+```
+
+Linux / macOS:
+
+```bash
+dotnet test --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory TestResults
+dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:Html
+open coverage-report/index.html   # Linux: xdg-open
+```
+
+Перед повторним вимірюванням видаліть стару папку `TestResults`, інакше звіт об'єднає кілька запусків.
 
 ## Структура
 
 ```
 src/Diary.Core/     код модуля
 tests/Diary.Tests/  тести (xUnit)
-docs/               середовище, виведення тестів для етапів TDD
+docs/               середовище, тест-кейси, виведення тестів для етапів TDD
 ```
