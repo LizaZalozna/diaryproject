@@ -91,4 +91,27 @@ public class CredentialsValidatorTests
 
         Assert.Equal("Код має складатися з 6 цифр", ex.Message);
     }
+
+    [Theory]
+    [InlineData("vlad")]
+    [InlineData("abc")]
+    [InlineData("user_2026")]
+    [InlineData("Влад_К")]
+    public void ValidateLogin_ValidLogin_DoesNotThrow(string login)
+    {
+        var ex = Record.Exception(() => _validator.ValidateLogin(login));
+
+        Assert.Null(ex);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("ab")]
+    [InlineData("a234567890123456789012345678901")] // 31 символ
+    [InlineData("with space")]
+    [InlineData("mail@x")]
+    public void ValidateLogin_InvalidLogin_Throws(string? login)
+    {
+        Assert.Throws<ValidationException>(() => _validator.ValidateLogin(login));
+    }
 }

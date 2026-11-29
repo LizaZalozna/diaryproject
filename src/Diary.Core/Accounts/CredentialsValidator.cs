@@ -8,6 +8,8 @@ public sealed partial class CredentialsValidator
     public const int PasswordMinLength = 8;
     public const int PasswordMaxLength = 64;
     public const int CodeLength = 6;
+    public const int LoginMinLength = 3;
+    public const int LoginMaxLength = 30;
 
     public void ValidatePassword(string? password)
     {
@@ -24,6 +26,15 @@ public sealed partial class CredentialsValidator
     {
         if (!string.Equals(password, confirmation, StringComparison.Ordinal))
             throw new ValidationException("Паролі не збігаються");
+    }
+
+    /// <summary>Логін: 3–30 символів, літери, цифри або «_».</summary>
+    public void ValidateLogin(string? login)
+    {
+        var value = login?.Trim() ?? string.Empty;
+        if (value.Length < LoginMinLength || value.Length > LoginMaxLength
+            || !value.All(c => char.IsLetterOrDigit(c) || c == '_'))
+            throw new ValidationException($"Логін має містити від {LoginMinLength} до {LoginMaxLength} символів (літери, цифри, _)");
     }
 
     public void ValidateEmail(string? email)
