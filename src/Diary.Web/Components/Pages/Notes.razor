@@ -1,0 +1,108 @@
+@page "/notes"
+@inject CurrentUser User
+@inject NoteRepository Repository
+
+<PageTitle>My diary</PageTitle>
+
+<RequireSignIn>
+    <div class="screen with-nav">
+        <header class="top-bar">
+            <h1 class="h1 outlined">My diary</h1>
+            <ThemeToggle />
+        </header>
+
+        <div class="row search-row">
+            <input class="input search" placeholder="Search notes" aria-label="Search notes"
+                   @bind="query" @bind:event="oninput" />
+            <button class="btn btn-small filters-btn" @onclick="() => showFilters = !showFilters">Filters</button>
+        </div>
+
+        @if (showFilters)
+        {
+            <select class="select" @bind="category" aria-label="Category">
+                <option value="">All categories</option>
+                @foreach (var c in NoteValidator.Categories)
+                {
+                    <option value="@c">@c</option>
+                }
+            </select>
+        }
+
+        <div class="tabs" role="tablist">
+            @foreach (var (level, label) in Tabs)
+            {
+                <button role="tab" class="tab @(access == level ? "active" : "")"
+                        aria-selected="@(access == level)" @onclick="() => access = level">@label</button>
+            }
+        </div>
+
+        @if (Visible.Count == 0)
+        {
+            <div class="card empty">
+                @if (allNotes.Count == 0)
+                {
+                    <p class="h3">You don't have any notes yet</p>
+                    <p class="muted">Tap “New note” to write your first one.</p>
+                }
+                else
+                {
+                    <p class="h3">Nothing found</p>
+                    <p class="muted">Try another search or filter.</p>
+                }
+            </div>
+        }
+        else
+        {
+            <ul class="note-list">
+                @foreach (var note in Visible)
+                {
+                    <li>
+                        <a class="card note-card" href="notes/@note.Id">
+                            <span class="thumb" aria-hidden="true"></span>
+                            <span class="note-info">
+                                <span class="note-title">@note.Title</span>
+                                <span class="note-desc">@Preview(note.Text)</span>
+                                <span class="note-meta">
+                                    @note.CreatedAt.ToString("dd.MM.yyyy")
+                                    @if (note.Category is not null)
+                                    {
+                                        <span class="chip">@note.Category</span>
+                                    }
+                                </span>
+                            </span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+
+        <a class="btn new-note-btn" href="notes/new">New note</a>
+    </div>
+    <BottomNav />
+</RequireSignIn>
+
+@code {
+    private static readonly (AccessLevel Level, string Label)[] Tabs =
+    [
+        (AccessLevel.Private, "Personal"),
+        (AccessLevel.Public, "Public"),
+        (AccessLevel.Group, "Group"),
+    ];
+
+    private IReadOnlyList<Note> allNotes = [];
+    private string query = "";
+    private string category = "";
+    private AccessLevel access = AccessLevel.Private;
+    private bool showFilters;
+
+    private IReadOnlyList<Note> Visible => NoteSearch.Filter(allNotes, query, access, category);
+
+    protected override void OnInitialized()
+    {
+        if (User.UserId is { } userId)
+            allNotes = Repository.ListByPeriod(userId, DateTime.MinValue, DateTime.MaxValue);
+    }
+
+    private static string Preview(string text) =>
+        text.Length <= 40 ? text : text[..40].TrimEnd() + "…";
+}

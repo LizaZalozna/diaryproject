@@ -1,0 +1,76 @@
+@page "/notes/{Id:long}"
+@inject CurrentUser User
+@inject NoteRepository Repository
+@inject InAppNotifier Notifier
+@inject NavigationManager Nav
+
+<PageTitle>@(note?.Title ?? "Note")</PageTitle>
+
+<RequireSignIn>
+    <div class="screen">
+        <header class="top-bar">
+            <a class="round-btn" href="notes" aria-label="Back">←</a>
+            <ThemeToggle />
+        </header>
+
+        @if (note is null)
+        {
+            <div class="card empty">
+                <p class="h3">Note not found</p>
+                <a class="btn btn-small" href="notes">Back to notes</a>
+            </div>
+        }
+        else
+        {
+            <h1 class="h2 outlined">@note.Title</h1>
+            <div class="card form">
+                <p class="note-meta">
+                    @note.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                    @if (note.Category is not null)
+                    {
+                        <span class="chip">@note.Category</span>
+                    }
+                    <span class="chip chip-outline">@note.Access</span>
+                </p>
+                <p class="note-text">@note.Text</p>
+            </div>
+            <div class="row">
+                <a class="btn btn-secondary btn-small" href="notes/@note.Id/edit">Edit</a>
+                <button class="btn btn-small" @onclick="() => confirmDelete = true">Delete</button>
+            </div>
+        }
+    </div>
+
+    @if (confirmDelete)
+    {
+        <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+            <div class="card dialog">
+                <p id="delete-title" class="h3">Delete this note?</p>
+                <button class="btn btn-small" @onclick="Delete">Yes</button>
+                <button class="btn btn-secondary btn-small" @onclick="() => confirmDelete = false">No</button>
+            </div>
+        </div>
+    }
+</RequireSignIn>
+
+@code {
+    [Parameter] public long Id { get; set; }
+
+    private Note? note;
+    private bool confirmDelete;
+
+    protected override void OnParametersSet()
+    {
+        var found = Repository.GetById(Id);
+        // Чужі нотатки не показуємо (поки немає публічної стрічки).
+        note = found is not null && found.UserId == User.UserId ? found : null;
+    }
+
+    private void Delete()
+    {
+        if (note is null) return;
+        Repository.Delete(note.Id);
+        Notifier.Send(note.UserId, "Нотатку видалено");
+        Nav.NavigateTo("notes");
+    }
+}

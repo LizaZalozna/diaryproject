@@ -1,0 +1,161 @@
+@page "/notes/new"
+@page "/notes/{Id:long}/edit"
+@inject CurrentUser User
+@inject NoteRepository Repository
+@inject NoteValidator Validator
+@inject InAppNotifier Notifier
+@inject NavigationManager Nav
+
+<PageTitle>@Heading</PageTitle>
+
+<RequireSignIn>
+    <div class="screen">
+        <header class="top-bar">
+            <button class="round-btn" @onclick="Close" aria-label="Close">×</button>
+            <h1 class="h2 outlined">@Heading</h1>
+            <ThemeToggle />
+        </header>
+
+        @if (notFound)
+        {
+            <div class="card empty">
+                <p class="h3">Note not found</p>
+                <a class="btn btn-small" href="notes">Back to notes</a>
+            </div>
+        }
+        else
+        {
+            <form class="card form" @onsubmit="Save">
+                <label class="label" for="title">Title</label>
+                <input id="title" class="input" @bind="title" @bind:event="oninput" placeholder="Type title" />
+
+                <label class="label" for="text">Text</label>
+                <textarea id="text" class="textarea" @bind="text" @bind:event="oninput" placeholder="Type your text"></textarea>
+
+                <div class="row">
+                    <div>
+                        <label class="label" for="category">Category</label>
+                        <select id="category" class="select" @bind="category">
+                            @foreach (var c in NoteValidator.Categories)
+                            {
+                                <option value="@c">@c</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label" for="access">Access</label>
+                        <select id="access" class="select" @bind="access">
+                            <option value="@AccessLevel.Private">Private</option>
+                            <option value="@AccessLevel.Public">Public</option>
+                            <option value="@AccessLevel.Group">Group</option>
+                        </select>
+                    </div>
+                </div>
+
+                @* TODO: медіафайли через IFileStorage — пакет «Інтеграції». *@
+                <p class="label">Add multimedia</p>
+                <div class="row">
+                    <button type="button" class="btn btn-secondary btn-small" disabled>Photo</button>
+                    <button type="button" class="btn btn-secondary btn-small" disabled>Video</button>
+                    <button type="button" class="btn btn-secondary btn-small" disabled>Audio</button>
+                </div>
+
+                @if (error is not null)
+                {
+                    <p class="error" role="alert">@error</p>
+                }
+
+                <button type="submit" class="btn">Save</button>
+            </form>
+        }
+    </div>
+
+    @if (confirmLeave)
+    {
+        <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="leave-title">
+            <div class="card dialog">
+                <p id="leave-title" class="h3">Leave without saving?</p>
+                <button class="btn btn-small" @onclick="Save">Save</button>
+                <button class="btn btn-secondary btn-small" @onclick="Leave">Reject</button>
+                <button class="btn btn-secondary btn-small" @onclick="() => confirmLeave = false">Keep editing</button>
+            </div>
+        </div>
+    }
+</RequireSignIn>
+
+@code {
+    [Parameter] public long? Id { get; set; }
+
+    private Note? original;
+    private bool notFound;
+    private string title = "";
+    private string text = "";
+    private string category = NoteValidator.Categories[0];
+    private AccessLevel access = AccessLevel.Private;
+    private string? error;
+    private bool confirmLeave;
+
+    private string Heading => Id is null ? "New note" : "Edit note";
+
+    private bool IsDirty => original is null
+        ? title.Length > 0 || text.Length > 0
+        : title != original.Title || text != original.Text
+          || category != original.Category || access != original.Access;
+
+    protected override void OnParametersSet()
+    {
+        if (Id is null) return;
+        var found = Repository.GetById(Id.Value);
+        if (found is null || found.UserId != User.UserId)
+        {
+            notFound = true;
+            return;
+        }
+        original = found;
+        title = found.Title;
+        text = found.Text;
+        category = found.Category ?? NoteValidator.Categories[0];
+        access = found.Access;
+    }
+
+    private void Save()
+    {
+        confirmLeave = false;
+        try
+        {
+            var validTitle = Validator.ValidateTitle(title);
+            var validText = Validator.ValidateText(text);
+            var validCategory = Validator.ValidateCategory(category);
+            Validator.ValidateAccess(access, User.IsPremium);
+
+            var userId = User.UserId!;
+            if (original is null)
+            {
+                var id = Repository.Add(new Note(0, userId, validTitle, validText, validCategory, access, DateTime.Now));
+                Notifier.Send(userId, "Нотатку створено");
+                Nav.NavigateTo($"notes/{id}");
+            }
+            else
+            {
+                Repository.Update(original with { Title = validTitle, Text = validText, Category = validCategory, Access = access });
+                Notifier.Send(userId, "Нотатку оновлено");
+                Nav.NavigateTo($"notes/{original.Id}");
+            }
+        }
+        catch (ValidationException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private void Close()
+    {
+        if (IsDirty)
+            confirmLeave = true;
+        else
+            Leave();
+    }
+
+    private void Leave() =>
+        Nav.NavigateTo(original is null ? "notes" : $"notes/{original.Id}");
+}

@@ -223,7 +223,7 @@ body {
     position: absolute;
     left: 16px;
     right: 16px;
-    top: 16px;
+    bottom: 100px;
     z-index: 20;
     display: flex;
     gap: 12px;
@@ -266,3 +266,74 @@ body {
 }
 
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 0.75rem; top: 0.5rem; }
+
+/* Список нотаток */
+.search-row { align-items: center; }
+.search-row .search { flex: 3; }
+.search-row .filters-btn { flex: 1.3; }
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    padding: 5px;
+    background: var(--input);
+    border: 3px solid var(--outline);
+    border-radius: 30px;
+}
+
+.tab {
+    flex: 1;
+    min-height: 40px;
+    border: 0;
+    border-radius: 24px;
+    background: none;
+    color: var(--text);
+    font-family: "Mogra", cursive;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.tab.active { background: var(--primary); color: var(--on-primary); border: 2px solid var(--outline); }
+
+.note-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+
+.note-card {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 14px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.thumb {
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    border: 3px solid var(--outline);
+    background: var(--primary);
+}
+
+.note-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.note-title { font-weight: 700; font-size: 18px; }
+.note-desc { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note-meta { display: flex; gap: 8px; align-items: center; font-size: 13px; flex-wrap: wrap; margin: 0; }
+
+.chip {
+    padding: 1px 10px;
+    border-radius: 12px;
+    border: 2px solid var(--outline);
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 12px;
+}
+
+.chip-outline { background: var(--input); color: var(--text); }
+
+.empty { text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.empty p { margin: 0; }
+
+.new-note-btn { align-self: center; margin-top: auto; min-width: 200px; font-size: 32px; }
+
+.note-text { white-space: pre-wrap; margin: 0; font-size: 17px; line-height: 1.45; }

@@ -21,6 +21,15 @@ public sealed class InAppNotifier : INotifier
         _logger.LogInformation("Notification for {UserId}: {Message}", userId, message);
         LastMessage = message;
         Changed?.Invoke();
+        _ = HideLaterAsync(message);
+    }
+
+    // Повідомлення зникає саме через кілька секунд, якщо його не закрили раніше.
+    private async Task HideLaterAsync(string message)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        if (LastMessage == message)
+            Dismiss();
     }
 
     public void Dismiss()
