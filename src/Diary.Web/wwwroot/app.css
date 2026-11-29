@@ -83,7 +83,7 @@ body {
     gap: 16px;
 }
 
-.screen.with-nav { padding-bottom: 110px; }
+.screen.with-nav { min-height: calc(100% - 86px); }
 
 .screen.center {
     justify-content: center;
@@ -191,11 +191,9 @@ body {
 
 .checkbox { display: flex; gap: 10px; align-items: center; }
 
-/* Нижня навігація */
+/* Нижня навігація: «прилипає» до низу області прокрутки, тому завжди видима */
 .bottom-nav {
-    position: absolute;
-    left: 0;
-    right: 0;
+    position: sticky;
     bottom: 0;
     height: 86px;
     display: flex;
@@ -218,26 +216,32 @@ body {
 
 .nav-item.active { color: var(--primary); }
 
-/* Сповіщення (INotifier) */
+/* Сповіщення (INotifier): невелика «пігулка» зверху, зникає сама, не перехоплює кліки */
 .toast {
     position: absolute;
-    left: 16px;
-    right: 16px;
-    bottom: 100px;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 20;
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 18px;
+    max-width: 80%;
+    padding: 6px 16px;
     background: var(--primary);
     color: var(--on-primary);
-    border: 3px solid var(--outline);
-    border-radius: 20px;
+    border: 2px solid var(--outline);
+    border-radius: 999px;
+    font-size: 14px;
     font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    animation: toast-in .2s ease-out;
 }
 
-.toast-close { background: none; border: 0; color: inherit; font-size: 24px; cursor: pointer; }
+@keyframes toast-in {
+    from { opacity: 0; transform: translate(-50%, -8px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
 
 /* Діалог */
 .overlay {
@@ -334,7 +338,28 @@ body {
 .empty { text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .empty p { margin: 0; }
 
-.new-note-btn { align-self: center; margin-top: auto; min-width: 200px; font-size: 32px; }
+/* Екран списку: висота рівно до нижньої панелі, прокручується тільки контейнер зі списком */
+.notes-screen {
+    height: calc(100% - 86px);
+    min-height: 0;
+    padding-bottom: 16px;
+}
+
+.notes-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0 -18px;      /* смуга прокрутки біля краю екрана */
+    padding: 2px 18px 8px;
+    scrollbar-width: thin;
+}
+
+.new-note-btn {
+    flex-shrink: 0;
+    align-self: center;
+    min-width: 220px;
+    font-size: 32px;
+}
 
 .note-text { white-space: pre-wrap; margin: 0; font-size: 17px; line-height: 1.45; }
 
@@ -348,3 +373,7 @@ body {
 .demo-mail { border-style: dashed; }
 .demo-mail p { margin: 0; }
 .profile-value { margin: 0 0 6px; font-size: 18px; }
+
+[data-theme="dark"] .btn-secondary { color: var(--text); }
+
+.note-heading { font-size: 32px; overflow-wrap: anywhere; }

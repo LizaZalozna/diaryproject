@@ -1,0 +1,12 @@
+@page "/{*Path:nonfile}"
+
+<PageTitle>Not found</PageTitle>
+
+<div class="screen center">
+    <h1 class="h2 outlined">Page not found</h1>
+    <a class="btn btn-small" href="/">Go home</a>
+</div>
+
+@code {
+    [Parameter] public string? Path { get; set; }
+}

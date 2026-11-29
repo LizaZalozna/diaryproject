@@ -1,6 +1,7 @@
 @page "/"
 @inject ThemeState Theme
 
+<RedirectIfSignedIn />
 <PageTitle>My diary</PageTitle>
 
 <div class="screen center welcome">
@@ -9,7 +10,7 @@
         <a class="btn btn-secondary" href="signup">Sign up</a>
         <a class="btn btn-primary" href="signin">Sign in</a>
     </div>
-    <button class="link-btn h3 outlined" @onclick="Theme.Toggle">
+    <button class="link-btn h3 outlined" @onclick="Theme.ToggleAsync">
         Switch to @(Theme.IsDark ? "light" : "dark") theme
     </button>
 </div>

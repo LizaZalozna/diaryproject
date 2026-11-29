@@ -1,6 +1,6 @@
 @inject ThemeState Theme
 
-<button class="round-btn theme-toggle" @onclick="Theme.Toggle"
+<button class="round-btn theme-toggle" @onclick="Theme.ToggleAsync"
         aria-label="@(Theme.IsDark ? "Switch to light theme" : "Switch to dark theme")">
     @if (Theme.IsDark)
     {

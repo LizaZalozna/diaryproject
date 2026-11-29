@@ -15,10 +15,7 @@
         </div>
         @if (Notifier.LastMessage is not null)
         {
-            <div class="toast" role="status">
-                <span>@Notifier.LastMessage</span>
-                <button class="toast-close" @onclick="Notifier.Dismiss" aria-label="Close">×</button>
-            </div>
+            <div class="toast" role="status">@Notifier.LastMessage</div>
         }
     </div>
 </div>
@@ -33,6 +30,7 @@
     {
         Theme.Changed += Refresh;
         Notifier.Changed += Refresh;
+        await Theme.RestoreAsync();
         await Session.RestoreAsync();
     }
 

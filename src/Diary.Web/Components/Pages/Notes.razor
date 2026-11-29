@@ -5,7 +5,7 @@
 <PageTitle>My diary</PageTitle>
 
 <RequireSignIn>
-    <div class="screen with-nav">
+    <div class="screen notes-screen">
         <header class="top-bar">
             <h1 class="h1 outlined">My diary</h1>
             <ThemeToggle />
@@ -36,6 +36,8 @@
             }
         </div>
 
+        @* Прокручується лише список; заголовок, пошук і вкладки залишаються на місці. *@
+        <div class="notes-scroll">
         @if (Visible.Count == 0)
         {
             <div class="card empty">
@@ -75,6 +77,7 @@
                 }
             </ul>
         }
+        </div>
 
         <a class="btn new-note-btn" href="notes/new">New note</a>
     </div>

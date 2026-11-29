@@ -1,0 +1,11 @@
+@* Якщо користувач уже увійшов, стартові екрани не показуємо — одразу до нотаток. *@
+@inject CurrentUser User
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (User.IsSignedIn)
+            Nav.NavigateTo("notes", replace: true);
+    }
+}
