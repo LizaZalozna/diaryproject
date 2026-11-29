@@ -1,6 +1,7 @@
 @page "/notes"
 @inject CurrentUser User
 @inject NoteRepository Repository
+@inject MediaService Media
 
 <PageTitle>My diary</PageTitle>
 
@@ -41,7 +42,12 @@
         @if (Visible.Count == 0)
         {
             <div class="card empty">
-                @if (allNotes.Count == 0)
+                @if (access == AccessLevel.Group && !User.IsPremium)
+                {
+                    <p class="h3">Group notes need Premium</p>
+                    <a class="btn btn-small" href="profile">Get Premium</a>
+                }
+                else if (allNotes.Count == 0)
                 {
                     <p class="h3">You don't have any notes yet</p>
                     <p class="muted">Tap “New note” to write your first one.</p>
@@ -60,7 +66,12 @@
                 {
                     <li>
                         <a class="card note-card" href="notes/@note.Id">
-                            <span class="thumb" aria-hidden="true"></span>
+                            <span class="thumb" aria-hidden="true">
+                                @if (covers.TryGetValue(note.Id, out var cover))
+                                {
+                                    <img src="media/@cover" alt="" loading="lazy" />
+                                }
+                            </span>
                             <span class="note-info">
                                 <span class="note-title">@note.Title</span>
                                 <span class="note-desc">@Preview(note.Text)</span>
@@ -93,6 +104,7 @@
     ];
 
     private IReadOnlyList<Note> allNotes = [];
+    private IReadOnlyDictionary<long, string> covers = new Dictionary<long, string>();
     private string query = "";
     private string category = "";
     private AccessLevel access = AccessLevel.Private;
@@ -103,7 +115,10 @@
     protected override void OnInitialized()
     {
         if (User.UserId is { } userId)
+        {
             allNotes = Repository.ListByPeriod(userId, DateTime.MinValue, DateTime.MaxValue);
+            covers = Media.FirstPhotos(userId);
+        }
     }
 
     private static string Preview(string text) =>

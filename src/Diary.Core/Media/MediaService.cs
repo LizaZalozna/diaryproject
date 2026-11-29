@@ -25,6 +25,10 @@ public sealed class MediaService
 
     public long UsedBytes(string userId) => _repository.UsedBytes(userId);
 
+    public IReadOnlyList<MediaFile> ListByNote(long noteId) => _repository.ListByNote(noteId);
+
+    public IReadOnlyDictionary<long, string> FirstPhotos(string userId) => _repository.FirstPhotos(userId);
+
     public long LimitBytes(bool isPremium) => _storage.LimitFor(isPremium);
 
     /// <summary>

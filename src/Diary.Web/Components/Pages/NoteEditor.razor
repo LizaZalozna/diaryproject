@@ -4,6 +4,7 @@
 @inject NoteRepository Repository
 @inject NoteValidator Validator
 @inject InAppNotifier Notifier
+@inject MediaService Media
 @inject NavigationManager Nav
 
 <PageTitle>@Heading</PageTitle>
@@ -47,18 +48,47 @@
                         <select id="access" class="select" @bind="access">
                             <option value="@AccessLevel.Private">Private</option>
                             <option value="@AccessLevel.Public">Public</option>
-                            <option value="@AccessLevel.Group">Group</option>
+                            <option value="@AccessLevel.Group">@(User.IsPremium ? "Group" : "Group (Premium)")</option>
                         </select>
                     </div>
                 </div>
 
-                @* TODO: медіафайли через IFileStorage — пакет «Інтеграції». *@
                 <p class="label">Add multimedia</p>
                 <div class="row">
-                    <button type="button" class="btn btn-secondary btn-small" disabled>Photo</button>
-                    <button type="button" class="btn btn-secondary btn-small" disabled>Video</button>
-                    <button type="button" class="btn btn-secondary btn-small" disabled>Audio</button>
+                    @foreach (var (label, accept) in Pickers)
+                    {
+                        <label class="btn btn-secondary btn-small file-btn">
+                            @label
+                            <InputFile OnChange="AddFiles" accept="@accept" multiple class="file-input" />
+                        </label>
+                    }
                 </div>
+
+                @if (Attachments.Any())
+                {
+                    <ul class="attachments">
+                        @foreach (var file in existing.Where(f => !removed.Contains(f)))
+                        {
+                            <li class="attachment">
+                                <span class="chip">@file.Kind</span>
+                                <span class="attachment-name">@file.FileName</span>
+                                <span class="muted">@Sizes.Format(file.SizeBytes)</span>
+                                <button type="button" class="remove-btn" aria-label="Remove @file.FileName"
+                                        @onclick="() => removed.Add(file)">×</button>
+                            </li>
+                        }
+                        @foreach (var file in pending)
+                        {
+                            <li class="attachment">
+                                <span class="chip">@file.Kind</span>
+                                <span class="attachment-name">@file.Name</span>
+                                <span class="muted">@Sizes.Format(file.Data.Length)</span>
+                                <button type="button" class="remove-btn" aria-label="Remove @file.Name"
+                                        @onclick="() => pending.Remove(file)">×</button>
+                            </li>
+                        }
+                    </ul>
+                }
 
                 @if (error is not null)
                 {
@@ -95,12 +125,27 @@
     private string? error;
     private bool confirmLeave;
 
+    private sealed record PendingFile(string Name, MediaKind Kind, byte[] Data);
+
+    private static readonly (string Label, string Accept)[] Pickers =
+    [
+        ("Photo", ".jpg,.jpeg,.png,.gif,.webp"),
+        ("Video", ".mp4,.webm"),
+        ("Audio", ".mp3,.wav,.ogg,.m4a"),
+    ];
+
+    private IReadOnlyList<MediaFile> existing = [];
+    private readonly List<PendingFile> pending = [];
+    private readonly HashSet<MediaFile> removed = [];
+
+    private IEnumerable<object> Attachments => existing.Where(f => !removed.Contains(f)).Cast<object>().Concat(pending);
+
     private string Heading => Id is null ? "New note" : "Edit note";
 
-    private bool IsDirty => original is null
+    private bool IsDirty => pending.Count > 0 || removed.Count > 0 || (original is null
         ? title.Length > 0 || text.Length > 0
         : title != original.Title || text != original.Text
-          || category != original.Category || access != original.Access;
+          || category != original.Category || access != original.Access);
 
     protected override void OnParametersSet()
     {
@@ -116,6 +161,28 @@
         text = found.Text;
         category = found.Category ?? NoteValidator.Categories[0];
         access = found.Access;
+        existing = Media.ListByNote(found.Id);
+    }
+
+    // Файли читаються в пам'ять і зберігаються разом із нотаткою; ліміт перевіряється одразу.
+    private async Task AddFiles(InputFileChangeEventArgs e)
+    {
+        error = null;
+        foreach (var file in e.GetMultipleFiles(10))
+        {
+            try
+            {
+                var pendingBytes = pending.Sum(p => (long)p.Data.Length) - removed.Sum(f => f.SizeBytes);
+                var kind = Media.EnsureCanAdd(User.UserId!, User.IsPremium, file.Name, file.Size, pendingBytes);
+                using var copy = new MemoryStream();
+                await file.OpenReadStream(MediaValidator.MaxFileBytes).CopyToAsync(copy);
+                pending.Add(new PendingFile(file.Name, kind, copy.ToArray()));
+            }
+            catch (ValidationException ex)
+            {
+                error = $"{file.Name}: {ex.Message}";
+            }
+        }
     }
 
     private void Save()
@@ -129,18 +196,26 @@
             Validator.ValidateAccess(access, User.IsPremium);
 
             var userId = User.UserId!;
+            long id;
             if (original is null)
             {
-                var id = Repository.Add(new Note(0, userId, validTitle, validText, validCategory, access, DateTime.Now));
+                id = Repository.Add(new Note(0, userId, validTitle, validText, validCategory, access, DateTime.Now));
                 Notifier.Send(userId, "Нотатку створено");
-                Nav.NavigateTo($"notes/{id}");
             }
             else
             {
+                id = original.Id;
                 Repository.Update(original with { Title = validTitle, Text = validText, Category = validCategory, Access = access });
                 Notifier.Send(userId, "Нотатку оновлено");
-                Nav.NavigateTo($"notes/{original.Id}");
             }
+
+            // Медіа зберігаються після нотатки; попередження про сховище (якщо буде) замінить повідомлення вище.
+            foreach (var file in removed)
+                Media.Remove(file);
+            foreach (var file in pending)
+                Media.Upload(userId, User.IsPremium, id, file.Name, new MemoryStream(file.Data), file.Data.Length);
+
+            Nav.NavigateTo($"notes/{id}");
         }
         catch (ValidationException ex)
         {

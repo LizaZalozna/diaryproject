@@ -1,4 +1,5 @@
 using Diary.Core.Accounts;
+using Diary.Core.Media;
 using Diary.Core.Notes;
 using Diary.Core.Storage;
 using Diary.Web.Components;
@@ -44,7 +45,17 @@ builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<ThemeState>();
 builder.Services.AddScoped<InAppNotifier>();
 builder.Services.AddScoped<INotifier>(sp => sp.GetRequiredService<InAppNotifier>());
-builder.Services.AddScoped<StorageService>();
+
+// Медіа нотаток і ліміт сховища. Для демо ліміт без Premium можна зменшити в appsettings (Storage:FreeLimitMb).
+var freeLimitMb = builder.Configuration.GetValue<long?>("Storage:FreeLimitMb");
+builder.Services.AddScoped(sp => new StorageService(
+    sp.GetRequiredService<INotifier>(),
+    isPremium => isPremium || freeLimitMb is null ? StoragePlan.LimitFor(isPremium) : freeLimitMb.Value * 1024 * 1024));
+builder.Services.AddSingleton(new LocalFileStorage(Path.Combine(dataDir, "media")));
+builder.Services.AddSingleton<IFileStorage>(sp => sp.GetRequiredService<LocalFileStorage>());
+builder.Services.AddSingleton<MediaValidator>();
+builder.Services.AddScoped(sp => new MediaRepository(sp.GetRequiredService<SqliteConnection>()));
+builder.Services.AddScoped<MediaService>();
 
 var app = builder.Build();
 
@@ -57,6 +68,12 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseAntiforgery();
+
+// Віддача медіафайлів; імена випадкові (guid), тож їх неможливо вгадати.
+app.MapGet("/media/{name}", (string name, LocalFileStorage files) =>
+    files.Find(name) is { } path
+        ? Results.File(path, MediaValidator.ContentTypeFor(name), enableRangeProcessing: true)
+        : Results.NotFound());
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

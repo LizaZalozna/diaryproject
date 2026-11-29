@@ -1,6 +1,7 @@
 @page "/profile"
 @inject CurrentUser User
 @inject AuthSession Session
+@inject MediaService Media
 @inject NavigationManager Nav
 
 <PageTitle>Profile</PageTitle>
@@ -16,6 +17,16 @@
             <p class="profile-value">@User.DisplayName</p>
             <p class="label">Email</p>
             <p class="profile-value">@User.Email</p>
+            <p class="label">Storage</p>
+            <div class="storage-bar @StatusClass" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                 aria-valuenow="@Percent" aria-label="Storage used">
+                <span style="width: @(Math.Min(Percent, 100))%"></span>
+            </div>
+            <p class="muted storage-text">
+                @Sizes.Format(used) of @Sizes.Format(limit) used
+                @if (status == StorageStatus.Warning) { <strong class="error"> · almost full</strong> }
+                @if (status == StorageStatus.Exceeded) { <strong class="error"> · full, uploads blocked</strong> }
+            </p>
             @* TODO: оплата Premium через LiqPay — поза межами демо, тут лише перемикач. *@
             <label class="checkbox">
                 <input type="checkbox" checked="@User.IsPremium" @onchange="TogglePremium" />
@@ -28,7 +39,29 @@
 </RequireSignIn>
 
 @code {
-    private void TogglePremium(ChangeEventArgs e) => Session.SetPremium(e.Value is true);
+    private long used;
+    private long limit;
+    private StorageStatus status;
+
+    private int Percent => (int)(used * 100 / limit);
+    private string StatusClass => status.ToString().ToLowerInvariant();
+
+    protected override void OnInitialized() => Refresh(notify: false);
+
+    // Зміна підписки змінює ліміт; StorageService надішле попередження, якщо статус погіршився.
+    private void TogglePremium(ChangeEventArgs e)
+    {
+        Session.SetPremium(e.Value is true);
+        Refresh(notify: true);
+    }
+
+    private void Refresh(bool notify)
+    {
+        if (User.UserId is not { } userId) return;
+        used = Media.UsedBytes(userId);
+        limit = Media.LimitBytes(User.IsPremium);
+        status = notify ? Media.CheckUsage(userId, User.IsPremium) : StorageLimit.GetStatus(used, limit);
+    }
 
     private async Task SignOut()
     {

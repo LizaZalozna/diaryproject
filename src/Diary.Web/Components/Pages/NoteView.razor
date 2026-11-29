@@ -2,6 +2,7 @@
 @inject CurrentUser User
 @inject NoteRepository Repository
 @inject InAppNotifier Notifier
+@inject MediaService Media
 @inject NavigationManager Nav
 
 <PageTitle>@(note?.Title ?? "Note")</PageTitle>
@@ -33,6 +34,22 @@
                     <span class="chip chip-outline">@note.Access</span>
                 </p>
                 <p class="note-text">@note.Text</p>
+                @foreach (var file in media)
+                {
+                    var src = $"media/{file.StoredName}";
+                    @switch (file.Kind)
+                    {
+                        case MediaKind.Photo:
+                            <img class="media" src="@src" alt="@file.FileName" />
+                            break;
+                        case MediaKind.Video:
+                            <video class="media" src="@src" controls preload="metadata"></video>
+                            break;
+                        default:
+                            <audio class="media-audio" src="@src" controls preload="metadata"></audio>
+                            break;
+                    }
+                }
             </div>
             <div class="row">
                 <a class="btn btn-secondary btn-small" href="notes/@note.Id/edit">Edit</a>
@@ -57,6 +74,7 @@
     [Parameter] public long Id { get; set; }
 
     private Note? note;
+    private IReadOnlyList<MediaFile> media = [];
     private bool confirmDelete;
 
     protected override void OnParametersSet()
@@ -64,11 +82,13 @@
         var found = Repository.GetById(Id);
         // Чужі нотатки не показуємо (поки немає публічної стрічки).
         note = found is not null && found.UserId == User.UserId ? found : null;
+        media = note is null ? [] : Media.ListByNote(note.Id);
     }
 
     private void Delete()
     {
         if (note is null) return;
+        Media.RemoveAllForNote(note.Id);
         Repository.Delete(note.Id);
         Notifier.Send(note.UserId, "Нотатку видалено");
         Nav.NavigateTo("notes");
