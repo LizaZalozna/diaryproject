@@ -1,0 +1,47 @@
+@page "/signup/confirm"
+@inject AuthService Auth
+@inject AuthSession Session
+@inject AuthFlowState Flow
+@inject InAppNotifier Notifier
+@inject NavigationManager Nav
+
+<PageTitle>Check your mail</PageTitle>
+
+<div class="screen">
+    <AuthHeader Title="Check your mail" BackHref="signup" />
+    @if (Flow.PendingEmail is { } email)
+    {
+        <CodeEntry Email="@email" ExpiresAtUtc="@Auth.CodeExpiresAt(email, CodePurpose.Registration)"
+                   Error="@error" OnConfirm="Confirm" OnResend="Resend" />
+    }
+    else
+    {
+        <p class="card">Start with <a href="signup">Sign up</a>.</p>
+    }
+</div>
+
+@code {
+    private string? error;
+
+    private async Task Confirm(string code)
+    {
+        try
+        {
+            var user = Auth.ConfirmRegistration(Flow.PendingEmail!, code);
+            await Session.SignInAsync(user);
+            Flow.PendingEmail = null;
+            Notifier.Send(user.Id.ToString(), "Обліковий запис створено");
+            Nav.NavigateTo("notes");
+        }
+        catch (ValidationException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private void Resend()
+    {
+        Auth.ResendCode(Flow.PendingEmail!, CodePurpose.Registration);
+        error = null;
+    }
+}

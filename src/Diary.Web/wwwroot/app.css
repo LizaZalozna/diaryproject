@@ -337,3 +337,14 @@ body {
 .new-note-btn { align-self: center; margin-top: auto; min-width: 200px; font-size: 32px; }
 
 .note-text { white-space: pre-wrap; margin: 0; font-size: 17px; line-height: 1.45; }
+
+/* Автентифікація */
+.auth-title { text-align: center; }
+.switch-link { text-align: center; margin: 0; padding: 14px; }
+.switch-link a, .forgot-link { color: var(--primary); font-family: "Mogra", cursive; text-decoration: none; }
+.forgot-link { text-align: center; font-size: 18px; }
+.code-input { text-align: center; font-size: 30px; letter-spacing: 12px; }
+.center-text { text-align: center; margin: 0; }
+.demo-mail { border-style: dashed; }
+.demo-mail p { margin: 0; }
+.profile-value { margin: 0 0 6px; font-size: 18px; }

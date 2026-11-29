@@ -2,12 +2,16 @@
 @implements IDisposable
 @inject ThemeState Theme
 @inject InAppNotifier Notifier
+@inject AuthSession Session
 
 <div class="page" data-theme="@Theme.Name">
     <div class="phone">
         <div class="grid-bg" aria-hidden="true"></div>
         <div class="phone-content">
-            @Body
+            @if (Session.IsRestored)
+            {
+                @Body
+            }
         </div>
         @if (Notifier.LastMessage is not null)
         {
@@ -25,10 +29,11 @@
 </div>
 
 @code {
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         Theme.Changed += Refresh;
         Notifier.Changed += Refresh;
+        await Session.RestoreAsync();
     }
 
     private void Refresh() => InvokeAsync(StateHasChanged);

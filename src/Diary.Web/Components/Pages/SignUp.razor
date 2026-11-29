@@ -1,15 +1,43 @@
 @page "/signup"
+@inject AuthService Auth
+@inject AuthFlowState Flow
+@inject NavigationManager Nav
 
 <PageTitle>Sign up</PageTitle>
 
-@* TODO: реєстрація з кодом підтвердження e-mail — пакет «Автентифікація». *@
 <div class="screen">
-    <header class="top-bar">
-        <a class="round-btn" href="/" aria-label="Back">←</a>
-        <ThemeToggle />
-    </header>
-    <h1 class="h2 outlined">Sign up</h1>
-    <div class="card">
-        <p>Registration is coming soon. For now use <a href="signin">Sign in</a> with any login.</p>
-    </div>
+    <AuthHeader Title="Create your diary" />
+    <form class="card form" @onsubmit="Submit">
+        <label class="label" for="email">Email</label>
+        <input id="email" class="input" type="email" @bind="email" placeholder="Type your email" autocomplete="email" />
+        <label class="label" for="login">Login</label>
+        <input id="login" class="input" @bind="login" placeholder="Type your login" autocomplete="username" />
+        <label class="label" for="password">Password</label>
+        <input id="password" class="input" type="password" @bind="password" placeholder="Type your password" autocomplete="new-password" />
+        @if (error is not null)
+        {
+            <p class="error" role="alert">@error</p>
+        }
+        <button type="submit" class="btn btn-secondary">Sign up</button>
+    </form>
+    <p class="card switch-link">Already have an account? <a href="signin">Sign in</a></p>
 </div>
+
+@code {
+    private string email = "", login = "", password = "";
+    private string? error;
+
+    private void Submit()
+    {
+        try
+        {
+            Auth.Register(email, login, password);
+            Flow.PendingEmail = email.Trim();
+            Nav.NavigateTo("signup/confirm");
+        }
+        catch (ValidationException ex)
+        {
+            error = ex.Message;
+        }
+    }
+}

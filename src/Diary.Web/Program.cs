@@ -26,6 +26,19 @@ builder.Services.AddScoped(sp => new NoteRepository(sp.GetRequiredService<Sqlite
 builder.Services.AddSingleton<NoteValidator>();
 builder.Services.AddSingleton<CredentialsValidator>();
 
+// Автентифікація: сховище облікових записів, хешування, демо-пошта, сесії.
+builder.Services.AddScoped(sp => new AccountStore(sp.GetRequiredService<SqliteConnection>()));
+builder.Services.AddSingleton<PasswordHasher>();
+builder.Services.AddSingleton<DemoMailSender>();
+builder.Services.AddSingleton<IMailSender>(sp => sp.GetRequiredService<DemoMailSender>());
+builder.Services.AddScoped<AuthService>(sp => new AuthService(
+    sp.GetRequiredService<AccountStore>(),
+    sp.GetRequiredService<CredentialsValidator>(),
+    sp.GetRequiredService<PasswordHasher>(),
+    sp.GetRequiredService<IMailSender>()));
+builder.Services.AddScoped<AuthSession>();
+builder.Services.AddScoped<AuthFlowState>();
+
 // Стан поточної сесії: користувач, тема, сповіщення.
 builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddScoped<ThemeState>();

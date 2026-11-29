@@ -1,31 +1,23 @@
+using Diary.Core.Accounts;
+
 namespace Diary.Web.Services;
 
-/// <summary>
-/// Користувач поточної сесії (Blazor circuit).
-/// Тимчасова реалізація без пароля — її замінить справжня автентифікація (реєстрація, код підтвердження, вхід).
-/// </summary>
+/// <summary>Користувач поточної сесії (Blazor circuit). Заповнює AuthSession після входу або відновлення сесії.</summary>
 public sealed class CurrentUser
 {
-    public string? UserId { get; private set; }
-    public string? DisplayName { get; private set; }
-    public bool IsPremium { get; set; }
+    public User? Account { get; private set; }
 
-    public bool IsSignedIn => UserId is not null;
+    public string? UserId => Account?.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string? DisplayName => Account?.Login;
+    public string? Email => Account?.Email;
+    public bool IsPremium => Account?.IsPremium ?? false;
+    public bool IsSignedIn => Account is not null;
 
     public event Action? Changed;
 
-    public void SignIn(string userId, string displayName)
+    public void Set(User? account)
     {
-        UserId = userId;
-        DisplayName = displayName;
-        Changed?.Invoke();
-    }
-
-    public void SignOut()
-    {
-        UserId = null;
-        DisplayName = null;
-        IsPremium = false;
+        Account = account;
         Changed?.Invoke();
     }
 }

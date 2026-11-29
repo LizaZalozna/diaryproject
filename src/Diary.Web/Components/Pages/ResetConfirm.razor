@@ -1,0 +1,43 @@
+@page "/reset/confirm"
+@inject AuthService Auth
+@inject AuthFlowState Flow
+@inject NavigationManager Nav
+
+<PageTitle>Check your mail</PageTitle>
+
+<div class="screen">
+    <AuthHeader Title="Check your mail" BackHref="reset" />
+    @if (Flow.ResetEmail is { } email)
+    {
+        <CodeEntry Email="@email" ExpiresAtUtc="@Auth.CodeExpiresAt(email, CodePurpose.PasswordReset)"
+                   Error="@error" OnConfirm="Confirm" OnResend="Resend" />
+    }
+    else
+    {
+        <p class="card">Start with <a href="reset">Reset password</a>.</p>
+    }
+</div>
+
+@code {
+    private string? error;
+
+    private void Confirm(string code)
+    {
+        try
+        {
+            Auth.CheckResetCode(Flow.ResetEmail!, code);
+            Flow.ResetCode = code;
+            Nav.NavigateTo("reset/new");
+        }
+        catch (ValidationException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private void Resend()
+    {
+        Auth.ResendCode(Flow.ResetEmail!, CodePurpose.PasswordReset);
+        error = null;
+    }
+}

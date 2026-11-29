@@ -1,41 +1,42 @@
 @page "/signin"
-@inject CurrentUser User
+@inject AuthService Auth
+@inject AuthSession Session
 @inject NavigationManager Nav
 
 <PageTitle>Sign in</PageTitle>
 
-@* ТИМЧАСОВО: вхід лише за іменем, щоб працювали нотатки.
-   Замінити на справжній вхід (e-mail + пароль, хешування, токен) — пакет «Автентифікація». *@
 <div class="screen">
-    <header class="top-bar">
-        <a class="round-btn" href="/" aria-label="Back">←</a>
-        <ThemeToggle />
-    </header>
-    <h1 class="h2 outlined">Sign in</h1>
+    <AuthHeader Title="Welcome back" />
     <form class="card form" @onsubmit="Submit">
         <label class="label" for="login">Login</label>
-        <input id="login" class="input" @bind="login" placeholder="Your login" autocomplete="username" />
+        <input id="login" class="input" @bind="login" placeholder="Type your login or email" autocomplete="username" />
+        <label class="label" for="password">Password</label>
+        <input id="password" class="input" type="password" @bind="password" placeholder="Type your password" autocomplete="current-password" />
         @if (error is not null)
         {
-            <p class="error">@error</p>
+            <p class="error" role="alert">@error</p>
         }
-        <button type="submit" class="btn btn-primary">Sign in</button>
+        <button type="submit" class="btn">Sign in</button>
+        <a class="forgot-link" href="reset">Forgot password?</a>
     </form>
+    <p class="card switch-link">New here? <a href="signup">Sign up</a></p>
 </div>
 
 @code {
-    private string login = "";
+    private string login = "", password = "";
     private string? error;
 
-    private void Submit()
+    private async Task Submit()
     {
-        var name = login.Trim();
-        if (name.Length == 0)
+        try
         {
-            error = "Введіть логін";
-            return;
+            var user = Auth.SignIn(login, password);
+            await Session.SignInAsync(user);
+            Nav.NavigateTo("notes");
         }
-        User.SignIn(name.ToLowerInvariant(), name);
-        Nav.NavigateTo("notes");
+        catch (ValidationException ex)
+        {
+            error = ex.Message;
+        }
     }
 }

@@ -1,0 +1,52 @@
+@* Екран «Check your mail»: введення 6-значного коду, таймер дії коду, демо-скринька. *@
+@implements IDisposable
+@inject DemoMailSender Mailbox
+
+<form class="card form" @onsubmit="Submit">
+    <p>We sent a 6-digit code to your mail<br /><strong>@Email</strong></p>
+    <input class="input code-input" @bind="code" @bind:event="oninput" inputmode="numeric"
+           maxlength="6" autocomplete="one-time-code" placeholder="••••••" aria-label="Confirmation code" />
+    <p class="muted center-text">@ExpiryText</p>
+    @if (Error is not null)
+    {
+        <p class="error" role="alert">@Error</p>
+    }
+    <button type="submit" class="btn">Confirm</button>
+    <button type="button" class="btn btn-secondary" @onclick="OnResend">Resend</button>
+</form>
+
+@if (Mailbox.LastMessageFor(Email) is { } mail)
+{
+    <div class="card demo-mail" aria-label="Demo inbox">
+        <p class="label">Demo inbox</p>
+        <p>@mail</p>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Email { get; set; } = "";
+    [Parameter] public DateTime? ExpiresAtUtc { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback<string> OnConfirm { get; set; }
+    [Parameter] public EventCallback OnResend { get; set; }
+
+    private string code = "";
+    private Timer? timer;
+
+    private string ExpiryText
+    {
+        get
+        {
+            if (ExpiresAtUtc is not { } expires) return "";
+            var left = expires - DateTime.UtcNow;
+            return left <= TimeSpan.Zero ? "Code expired — tap Resend" : $"Code expires in {left:mm\\:ss}";
+        }
+    }
+
+    protected override void OnInitialized() =>
+        timer = new Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+
+    private Task Submit() => OnConfirm.InvokeAsync(code.Trim());
+
+    public void Dispose() => timer?.Dispose();
+}
