@@ -1,0 +1,18 @@
+@* Перенаправляє на стартовий екран, якщо користувач не увійшов. *@
+@inject CurrentUser User
+@inject NavigationManager Nav
+
+@if (User.IsSignedIn)
+{
+    @ChildContent
+}
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (!User.IsSignedIn)
+            Nav.NavigateTo("/");
+    }
+}

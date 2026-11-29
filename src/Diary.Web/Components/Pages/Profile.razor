@@ -1,0 +1,33 @@
+@page "/profile"
+@inject CurrentUser User
+@inject NavigationManager Nav
+
+<PageTitle>Profile</PageTitle>
+
+<RequireSignIn>
+    <div class="screen with-nav">
+        <header class="top-bar">
+            <h1 class="h2 outlined">Profile</h1>
+            <ThemeToggle />
+        </header>
+        <div class="card form">
+            <p class="label">Login</p>
+            <p>@User.DisplayName</p>
+            @* TODO: Premium (оплата LiqPay — поза межами демо), зміна пароля. *@
+            <label class="checkbox">
+                <input type="checkbox" @bind="User.IsPremium" />
+                <span>Premium (demo switch)</span>
+            </label>
+            <button class="btn btn-secondary" @onclick="SignOut">Sign out</button>
+        </div>
+    </div>
+    <BottomNav />
+</RequireSignIn>
+
+@code {
+    private void SignOut()
+    {
+        User.SignOut();
+        Nav.NavigateTo("/");
+    }
+}

@@ -1,0 +1,41 @@
+@page "/signin"
+@inject CurrentUser User
+@inject NavigationManager Nav
+
+<PageTitle>Sign in</PageTitle>
+
+@* ТИМЧАСОВО: вхід лише за іменем, щоб працювали нотатки.
+   Замінити на справжній вхід (e-mail + пароль, хешування, токен) — пакет «Автентифікація». *@
+<div class="screen">
+    <header class="top-bar">
+        <a class="round-btn" href="/" aria-label="Back">←</a>
+        <ThemeToggle />
+    </header>
+    <h1 class="h2 outlined">Sign in</h1>
+    <form class="card form" @onsubmit="Submit">
+        <label class="label" for="login">Login</label>
+        <input id="login" class="input" @bind="login" placeholder="Your login" autocomplete="username" />
+        @if (error is not null)
+        {
+            <p class="error">@error</p>
+        }
+        <button type="submit" class="btn btn-primary">Sign in</button>
+    </form>
+</div>
+
+@code {
+    private string login = "";
+    private string? error;
+
+    private void Submit()
+    {
+        var name = login.Trim();
+        if (name.Length == 0)
+        {
+            error = "Введіть логін";
+            return;
+        }
+        User.SignIn(name.ToLowerInvariant(), name);
+        Nav.NavigateTo("notes");
+    }
+}

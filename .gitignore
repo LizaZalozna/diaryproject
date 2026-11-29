@@ -5,3 +5,4 @@ coverage-report/
 .vs/
 .idea/
 *.user
+src/Diary.Web/App_Data/

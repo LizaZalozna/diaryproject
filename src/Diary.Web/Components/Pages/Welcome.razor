@@ -1,0 +1,15 @@
+@page "/"
+@inject ThemeState Theme
+
+<PageTitle>My diary</PageTitle>
+
+<div class="screen center welcome">
+    <h1 class="h1 outlined">Welcome to your diary</h1>
+    <div class="stack">
+        <a class="btn btn-secondary" href="signup">Sign up</a>
+        <a class="btn btn-primary" href="signin">Sign in</a>
+    </div>
+    <button class="link-btn h3 outlined" @onclick="Theme.Toggle">
+        Switch to @(Theme.IsDark ? "light" : "dark") theme
+    </button>
+</div>

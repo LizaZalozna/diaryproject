@@ -1,0 +1,41 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject ThemeState Theme
+@inject InAppNotifier Notifier
+
+<div class="page" data-theme="@Theme.Name">
+    <div class="phone">
+        <div class="grid-bg" aria-hidden="true"></div>
+        <div class="phone-content">
+            @Body
+        </div>
+        @if (Notifier.LastMessage is not null)
+        {
+            <div class="toast" role="status">
+                <span>@Notifier.LastMessage</span>
+                <button class="toast-close" @onclick="Notifier.Dismiss" aria-label="Close">×</button>
+            </div>
+        }
+    </div>
+</div>
+
+<div id="blazor-error-ui">
+    Сталася помилка. <a href="" class="reload">Оновити</a>
+    <a class="dismiss">×</a>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Theme.Changed += Refresh;
+        Notifier.Changed += Refresh;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Theme.Changed -= Refresh;
+        Notifier.Changed -= Refresh;
+    }
+}
