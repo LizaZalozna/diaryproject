@@ -25,6 +25,14 @@
 
 Пакети й інструменти мають зафіксовані версії (`Diary.Tests.csproj`, `.config/dotnet-tools.json`), тому на всіх ОС збирається те саме.
 
+## Запуск вебзастосунку
+
+```bash
+dotnet run --project src/Diary.Web
+```
+
+Застосунок відкривається за адресою з консолі (наприклад, http://localhost:5000). Дані зберігаються у файлі `src/Diary.Web/App_Data/diary.db`.
+
 ## Запуск тестів
 
 Одна команда, однакова для Windows, Linux і macOS:
@@ -65,7 +73,8 @@ open coverage-report/index.html   # Linux: xdg-open
 ## Структура
 
 ```
-src/Diary.Core/     код модуля
+src/Diary.Core/     бізнес-логіка (валідація, нотатки, пошук, ліміт сховища)
+src/Diary.Web/      вебзастосунок (Blazor Server)
 tests/Diary.Tests/  тести (xUnit)
 docs/               середовище, тест-кейси, виведення тестів для етапів TDD
 ```
