@@ -102,4 +102,15 @@ public class StorageServiceTests
     {
         Assert.Throws<ArgumentNullException>(() => new StorageService(null!));
     }
+
+    [Fact]
+    public void CustomLimit_IsUsedInsteadOfPlan()
+    {
+        var service = new StorageService(_notifier.Object, _ => 10 * Mb);
+
+        var status = service.CheckUsage(UserId, 9 * Mb, isPremium: false);
+
+        Assert.Equal(StorageStatus.Warning, status);
+        Assert.Equal(10 * Mb, service.LimitFor(isPremium: true));
+    }
 }
