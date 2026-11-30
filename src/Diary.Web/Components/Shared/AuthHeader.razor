@@ -1,8 +1,8 @@
 <header class="top-bar">
-    <a class="round-btn" href="@BackHref" aria-label="Back">←</a>
+    <a class="round-btn" href="@BackHref" aria-label="Back">@((MarkupString)Icons.Back)</a>
     <ThemeToggle />
 </header>
-<h1 class="h1 outlined auth-title">@Title</h1>
+<h1 class="h2 outlined auth-title">@Title</h1>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";

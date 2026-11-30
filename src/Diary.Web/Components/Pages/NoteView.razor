@@ -10,7 +10,7 @@
 <RequireSignIn>
     <div class="screen">
         <header class="top-bar">
-            <a class="round-btn" href="notes" aria-label="Back">←</a>
+            <a class="round-btn" href="notes" aria-label="Back">@((MarkupString)Icons.Back)</a>
             <ThemeToggle />
         </header>
 
@@ -24,7 +24,7 @@
         else
         {
             <h1 class="h2 outlined note-heading">@note.Title</h1>
-            <div class="card form">
+            <div class="card note-card-view">
                 <p class="note-meta">
                     @note.CreatedAt.ToString("dd.MM.yyyy HH:mm")
                     @if (note.Category is not null)
@@ -63,8 +63,9 @@
         <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="delete-title">
             <div class="card dialog">
                 <p id="delete-title" class="h3">Delete this note?</p>
-                <button class="btn btn-small" @onclick="Delete">Yes</button>
-                <button class="btn btn-secondary btn-small" @onclick="() => confirmDelete = false">No</button>
+                <p class="dialog-text">The note and its media will be deleted for good.</p>
+                <button class="btn" @onclick="Delete">Delete</button>
+                <button class="btn btn-secondary" @onclick="() => confirmDelete = false">Cancel</button>
             </div>
         </div>
     }

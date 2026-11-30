@@ -10,9 +10,9 @@
 <PageTitle>@Heading</PageTitle>
 
 <RequireSignIn>
-    <div class="screen">
+    <div class="screen editor-screen">
         <header class="top-bar">
-            <button class="round-btn" @onclick="Close" aria-label="Close">×</button>
+            <button class="round-btn" @onclick="Close" aria-label="Close">@((MarkupString)Icons.Close)</button>
             <h1 class="h2 outlined">@Heading</h1>
             <ThemeToggle />
         </header>
@@ -26,74 +26,76 @@
         }
         else
         {
-            <form class="card form" @onsubmit="Save">
-                <label class="label" for="title">Title</label>
-                <input id="title" class="input" @bind="title" @bind:event="oninput" placeholder="Type title" />
+            <form class="editor-form" @onsubmit="Save">
+                <div class="card form">
+                    <label class="label" for="title">Title</label>
+                    <input id="title" class="input" @bind="title" @bind:event="oninput" placeholder="Type title" />
 
-                <label class="label" for="text">Text</label>
-                <textarea id="text" class="textarea" @bind="text" @bind:event="oninput" placeholder="Type your text"></textarea>
+                    <label class="label" for="text">Text</label>
+                    <textarea id="text" class="textarea" @bind="text" @bind:event="oninput" placeholder="Type your text"></textarea>
 
-                <div class="row">
-                    <div>
-                        <label class="label" for="category">Category</label>
-                        <select id="category" class="select" @bind="category">
-                            @foreach (var c in NoteValidator.Categories)
-                            {
-                                <option value="@c">@c</option>
-                            }
-                        </select>
+                    <div class="row">
+                        <div class="field">
+                            <label class="label-sm" for="category">Category</label>
+                            <select id="category" class="select" @bind="category">
+                                @foreach (var c in NoteValidator.Categories)
+                                {
+                                    <option value="@c">@c</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="label-sm" for="access">Access</label>
+                            <select id="access" class="select" @bind="access">
+                                <option value="@AccessLevel.Private">Private</option>
+                                <option value="@AccessLevel.Public">Public</option>
+                                <option value="@AccessLevel.Group">@(User.IsPremium ? "Group" : "Group (Premium)")</option>
+                            </select>
+                        </div>
                     </div>
-                    <div>
-                        <label class="label" for="access">Access</label>
-                        <select id="access" class="select" @bind="access">
-                            <option value="@AccessLevel.Private">Private</option>
-                            <option value="@AccessLevel.Public">Public</option>
-                            <option value="@AccessLevel.Group">@(User.IsPremium ? "Group" : "Group (Premium)")</option>
-                        </select>
-                    </div>
-                </div>
 
-                <p class="label">Add multimedia</p>
-                <div class="row">
-                    @foreach (var (label, accept) in Pickers)
+                    <p class="label-sm">Add multimedia</p>
+                    <div class="media-row">
+                        @foreach (var (label, accept) in Pickers)
+                        {
+                            <label class="media-btn">
+                                @label
+                                <InputFile OnChange="AddFiles" accept="@accept" multiple class="file-input" />
+                            </label>
+                        }
+                    </div>
+
+                    @if (Attachments.Any())
                     {
-                        <label class="btn btn-secondary btn-small file-btn">
-                            @label
-                            <InputFile OnChange="AddFiles" accept="@accept" multiple class="file-input" />
-                        </label>
+                        <ul class="attachments">
+                            @foreach (var file in existing.Where(f => !removed.Contains(f)))
+                            {
+                                <li class="attachment">
+                                    <span class="chip">@file.Kind</span>
+                                    <span class="attachment-name">@file.FileName</span>
+                                    <span class="muted">@Sizes.Format(file.SizeBytes)</span>
+                                    <button type="button" class="remove-btn" aria-label="Remove @file.FileName"
+                                            @onclick="() => removed.Add(file)">×</button>
+                                </li>
+                            }
+                            @foreach (var file in pending)
+                            {
+                                <li class="attachment">
+                                    <span class="chip">@file.Kind</span>
+                                    <span class="attachment-name">@file.Name</span>
+                                    <span class="muted">@Sizes.Format(file.Data.Length)</span>
+                                    <button type="button" class="remove-btn" aria-label="Remove @file.Name"
+                                            @onclick="() => pending.Remove(file)">×</button>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    @if (error is not null)
+                    {
+                        <p class="error" role="alert">@error</p>
                     }
                 </div>
-
-                @if (Attachments.Any())
-                {
-                    <ul class="attachments">
-                        @foreach (var file in existing.Where(f => !removed.Contains(f)))
-                        {
-                            <li class="attachment">
-                                <span class="chip">@file.Kind</span>
-                                <span class="attachment-name">@file.FileName</span>
-                                <span class="muted">@Sizes.Format(file.SizeBytes)</span>
-                                <button type="button" class="remove-btn" aria-label="Remove @file.FileName"
-                                        @onclick="() => removed.Add(file)">×</button>
-                            </li>
-                        }
-                        @foreach (var file in pending)
-                        {
-                            <li class="attachment">
-                                <span class="chip">@file.Kind</span>
-                                <span class="attachment-name">@file.Name</span>
-                                <span class="muted">@Sizes.Format(file.Data.Length)</span>
-                                <button type="button" class="remove-btn" aria-label="Remove @file.Name"
-                                        @onclick="() => pending.Remove(file)">×</button>
-                            </li>
-                        }
-                    </ul>
-                }
-
-                @if (error is not null)
-                {
-                    <p class="error" role="alert">@error</p>
-                }
 
                 <button type="submit" class="btn">Save</button>
             </form>
@@ -105,9 +107,10 @@
         <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="leave-title">
             <div class="card dialog">
                 <p id="leave-title" class="h3">Leave without saving?</p>
-                <button class="btn btn-small" @onclick="Save">Save</button>
-                <button class="btn btn-secondary btn-small" @onclick="Leave">Reject</button>
-                <button class="btn btn-secondary btn-small" @onclick="() => confirmLeave = false">Keep editing</button>
+                <p class="dialog-text">You have unsaved changes. If you leave now, they will be lost.</p>
+                <button class="btn" @onclick="Save">Save</button>
+                <button class="btn btn-secondary" @onclick="Leave">Delete</button>
+                <button class="text-link" @onclick="() => confirmLeave = false">Keep editing</button>
             </div>
         </div>
     }

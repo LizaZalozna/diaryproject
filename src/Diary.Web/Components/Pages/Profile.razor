@@ -9,7 +9,7 @@
 <RequireSignIn>
     <div class="screen with-nav">
         <header class="top-bar">
-            <h1 class="h1 outlined">Profile</h1>
+            <h1 class="h2 outlined">Profile</h1>
             <ThemeToggle />
         </header>
         <div class="card form">
@@ -32,7 +32,7 @@
                 <input type="checkbox" checked="@User.IsPremium" @onchange="TogglePremium" />
                 <span>Premium (demo switch)</span>
             </label>
-            <button class="btn btn-secondary" @onclick="SignOut">Sign out</button>
+            <button class="btn btn-secondary btn-wide" @onclick="SignOut">Sign out</button>
         </div>
     </div>
     <BottomNav />

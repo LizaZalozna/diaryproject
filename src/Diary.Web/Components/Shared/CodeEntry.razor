@@ -3,10 +3,17 @@
 @inject DemoMailSender Mailbox
 
 <form class="card form" @onsubmit="Submit">
-    <p>We sent a 6-digit code to your mail<br /><strong>@Email</strong></p>
-    <input class="input code-input" @bind="code" @bind:event="oninput" inputmode="numeric"
-           maxlength="6" autocomplete="one-time-code" placeholder="••••••" aria-label="Confirmation code" />
-    <p class="muted center-text">@ExpiryText</p>
+    <p class="code-text">We sent a 6-digit code to your mail <strong>@Email</strong></p>
+    @* Шість клітинок як у макеті; вводиться в одне прозоре поле поверх них (працює вставка й автозаповнення коду). *@
+    <div class="code-boxes @(focused ? "focused" : "")">
+        @for (var i = 0; i < 6; i++)
+        {
+            <span class="code-box @(i == Math.Min(entered.Length, 5) ? "current" : "")" aria-hidden="true">@(i < entered.Length ? entered[i] : "")</span>
+        }
+        <input class="code-input" value="@entered" @oninput="OnCodeInput" @onfocus="() => focused = true" @onblur="() => focused = false"
+               inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="Confirmation code" />
+    </div>
+    <p class="center-text">@ExpiryText</p>
     @if (Error is not null)
     {
         <p class="error" role="alert">@Error</p>
@@ -30,7 +37,12 @@
     [Parameter] public EventCallback<string> OnConfirm { get; set; }
     [Parameter] public EventCallback OnResend { get; set; }
 
-    private string code = "";
+    private string entered = "";
+    private bool focused;
+
+    // Лише цифри, не більше шести.
+    private void OnCodeInput(ChangeEventArgs e) =>
+        entered = new string((e.Value?.ToString() ?? "").Where(char.IsDigit).Take(6).ToArray());
     private Timer? timer;
 
     private string ExpiryText
@@ -46,7 +58,7 @@
     protected override void OnInitialized() =>
         timer = new Timer(_ => InvokeAsync(StateHasChanged), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
 
-    private Task Submit() => OnConfirm.InvokeAsync(code.Trim());
+    private Task Submit() => OnConfirm.InvokeAsync(entered);
 
     public void Dispose() => timer?.Dispose();
 }
