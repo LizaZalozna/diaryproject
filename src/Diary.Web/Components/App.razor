@@ -1,3 +1,5 @@
+@inject IWebHostEnvironment Env
+
 <!DOCTYPE html>
 <html lang="uk">
 
@@ -9,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mogra&family=Iosevka+Charon:wght@400;700&display=swap" />
-    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="app.css?v=@CssVersion" />
     <HeadOutlet @rendermode="RenderModeNoPrerender" />
 </head>
 
@@ -23,4 +25,8 @@
 @code {
     // Без попереднього рендерингу: сесію з localStorage можна прочитати одразу під час ініціалізації.
     private static readonly IComponentRenderMode RenderModeNoPrerender = new InteractiveServerRenderMode(prerender: false);
+
+    // Версія у посиланні на стилі змінюється разом із файлом, тож браузер не показує застарілий кеш.
+    private string CssVersion =>
+        Env.WebRootFileProvider.GetFileInfo("app.css").LastModified.ToUnixTimeSeconds().ToString();
 }
