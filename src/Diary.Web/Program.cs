@@ -30,13 +30,16 @@ builder.Services.AddSingleton<CredentialsValidator>();
 // Автентифікація: сховище облікових записів, хешування, демо-пошта, сесії.
 builder.Services.AddScoped(sp => new AccountStore(sp.GetRequiredService<SqliteConnection>()));
 builder.Services.AddSingleton<PasswordHasher>();
-builder.Services.AddSingleton<DemoMailSender>();
-builder.Services.AddSingleton<IMailSender>(sp => sp.GetRequiredService<DemoMailSender>());
+builder.Services.AddSingleton<IMailSender, DemoMailSender>();
+// Справжньої пошти в демо немає, тож код підтвердження фіксований (Auth:DemoCode в appsettings.json).
+// Без цього налаштування AuthService генерує випадковий код.
+var demoCode = builder.Configuration["Auth:DemoCode"];
 builder.Services.AddScoped<AuthService>(sp => new AuthService(
     sp.GetRequiredService<AccountStore>(),
     sp.GetRequiredService<CredentialsValidator>(),
     sp.GetRequiredService<PasswordHasher>(),
-    sp.GetRequiredService<IMailSender>()));
+    sp.GetRequiredService<IMailSender>(),
+    newCode: demoCode is null ? null : () => demoCode));
 builder.Services.AddScoped<AuthSession>();
 builder.Services.AddScoped<AuthFlowState>();
 

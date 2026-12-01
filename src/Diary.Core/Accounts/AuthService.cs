@@ -23,15 +23,18 @@ public sealed class AuthService
     private readonly PasswordHasher _hasher;
     private readonly IMailSender _mail;
     private readonly Func<DateTime> _utcNow;
+    private readonly Func<string> _newCode;
 
+    /// <param name="newCode">Генератор кодів підтвердження; за замовчуванням — випадкові 6 цифр.</param>
     public AuthService(AccountStore store, CredentialsValidator validator, PasswordHasher hasher,
-        IMailSender mail, Func<DateTime>? utcNow = null)
+        IMailSender mail, Func<DateTime>? utcNow = null, Func<string>? newCode = null)
     {
         _store = store;
         _validator = validator;
         _hasher = hasher;
         _mail = mail;
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
+        _newCode = newCode ?? (() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6"));
     }
 
     public void Register(string email, string login, string password)
@@ -124,7 +127,7 @@ public sealed class AuthService
 
     private void IssueCode(string email, CodePurpose purpose)
     {
-        var code = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+        var code = _newCode();
         _store.SaveCode(email, purpose, code, _utcNow() + CodeLifetime);
         var subject = purpose == CodePurpose.Registration ? "Підтвердження реєстрації" : "Відновлення пароля";
         _mail.Send(email, subject, $"Ваш код підтвердження: {code}. Код дійсний 15 хвилин.");

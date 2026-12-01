@@ -190,4 +190,17 @@ public sealed partial class AuthServiceTests : IDisposable
 
     [GeneratedRegex(@"\d{6}")]
     private static partial Regex CodeRegex();
+
+    [Fact]
+    public void CustomCodeGenerator_IsUsedForConfirmationCode()
+    {
+        var auth = new AuthService(new AccountStore(_connection), new CredentialsValidator(), new PasswordHasher(),
+            _mail, () => _now, () => "474747");
+
+        auth.Register("demo@example.com", "demo", "Qwerty123");
+        var user = auth.ConfirmRegistration("demo@example.com", "474747");
+
+        Assert.Contains("474747", _mail.Sent[^1].Body);
+        Assert.Equal("demo", user.Login);
+    }
 }

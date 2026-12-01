@@ -41,6 +41,10 @@
 
 * { box-sizing: border-box; }
 
+/* Смуги прокрутки приховано (прокрутка колесом, тачпадом і пальцем працює як і раніше) */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+
 html, body { margin: 0; height: 100%; }
 
 body {
@@ -485,7 +489,6 @@ body {
     overflow-y: auto;
     margin: 6px -17px 0;  /* смуга прокрутки біля краю екрана */
     padding: 2px 17px 8px;
-    scrollbar-width: thin;
 }
 
 .new-note-btn { flex-shrink: 0; align-self: center; }
@@ -574,8 +577,6 @@ body {
 }
 .center-text { text-align: center; margin: 0; font-size: 20px; }
 .code-text { margin: 0; font-size: 20px; }
-.demo-mail { border-style: dashed; border-radius: 34px; padding: 18px 28px; }
-.demo-mail p { margin: 0; }
 .profile-value { margin: 0 0 6px; padding-left: 26px; font-size: 20px; }
 
 /* Сховище в профілі */

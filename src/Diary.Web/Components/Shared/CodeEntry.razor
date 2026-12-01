@@ -1,6 +1,5 @@
-@* Екран «Check your mail»: введення 6-значного коду, таймер дії коду, демо-скринька. *@
+@* Екран «Check your mail»: введення 6-значного коду і таймер дії коду. *@
 @implements IDisposable
-@inject DemoMailSender Mailbox
 
 <form class="card form" @onsubmit="Submit">
     <p class="code-text">We sent a 6-digit code to your mail <strong>@Email</strong></p>
@@ -21,14 +20,6 @@
     <button type="submit" class="btn">Confirm</button>
     <button type="button" class="btn btn-secondary" @onclick="OnResend">Resend</button>
 </form>
-
-@if (Mailbox.LastMessageFor(Email) is { } mail)
-{
-    <div class="card demo-mail" aria-label="Demo inbox">
-        <p class="label">Demo inbox</p>
-        <p>@mail</p>
-    </div>
-}
 
 @code {
     [Parameter, EditorRequired] public string Email { get; set; } = "";
