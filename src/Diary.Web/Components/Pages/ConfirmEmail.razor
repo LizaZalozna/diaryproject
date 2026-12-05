@@ -9,19 +9,20 @@
 
 <div class="screen">
     <AuthHeader Title="Check your mail" BackHref="signup" />
-    @if (Flow.PendingEmail is { } email)
-    {
-        <CodeEntry Email="@email" ExpiresAtUtc="@Auth.CodeExpiresAt(email, CodePurpose.Registration)"
-                   Error="@error" OnConfirm="Confirm" OnResend="Resend" />
-    }
-    else
-    {
-        <p class="card">Start with <a href="signup">Sign up</a>.</p>
-    }
+    <div class="screen-body">
+        @if (Flow.PendingEmail is { } email)
+        {
+            <CodeEntry Email="@email" ExpiresAtUtc="@Auth.CodeExpiresAt(email, CodePurpose.Registration)"
+                       OnConfirm="Confirm" OnResend="Resend" />
+        }
+        else
+        {
+            <p class="card">Start with <a href="signup">Sign up</a>.</p>
+        }
+    </div>
 </div>
 
 @code {
-    private string? error;
 
     private async Task Confirm(string code)
     {
@@ -35,13 +36,12 @@
         }
         catch (ValidationException ex)
         {
-            error = ex.Message;
+            Notifier.ShowError(ex.Message);
         }
     }
 
     private void Resend()
     {
         Auth.ResendCode(Flow.PendingEmail!, CodePurpose.Registration);
-        error = null;
     }
 }

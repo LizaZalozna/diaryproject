@@ -3,7 +3,7 @@
 @inject AdminAccount Admin
 @inject NoteRepository Repository
 @inject ModerationService Reviews
-@inject AccountStore Accounts
+@inject UserNames Names
 @inject MediaService Media
 @inject InAppNotifier Notifier
 
@@ -15,46 +15,48 @@
             <h1 class="h2 outlined">Review</h1>
             <ThemeToggle />
         </header>
+        <div class="screen-body">
 
-        @if (!Admin.IsAdmin(User.Account))
-        {
-            <div class="card empty"><p class="h3">Admins only</p></div>
-        }
-        else if (pending.Count == 0)
-        {
-            <div class="card empty">
-                <p class="h3">Nothing to review</p>
-                <p class="muted">New public notes will appear here.</p>
-            </div>
-        }
-        else
-        {
-            <p class="share-info">@pending.Count note(s) waiting for approval</p>
-            <ul class="note-list">
-                @foreach (var note in pending)
-                {
-                    <li class="card review-card">
-                        <a class="note-card review-link" href="notes/@note.Id">
-                            <span class="thumb" aria-hidden="true">
-                                @if (covers.TryGetValue(note.Id, out var cover))
-                                {
-                                    <img src="media/@cover" alt="" loading="lazy" />
-                                }
-                            </span>
-                            <span class="note-info">
-                                <span class="note-title">@note.Title</span>
-                                <span class="note-desc">@note.Text</span>
-                                <span class="note-meta">@note.CreatedAt.ToString("dd.MM.yyyy") <span class="note-author">by @LoginOf(note.UserId)</span></span>
-                            </span>
-                        </a>
-                        <div class="row">
-                            <button class="btn btn-small" @onclick="() => Decide(note, true)">Approve</button>
-                            <button class="btn btn-secondary btn-small" @onclick="() => Decide(note, false)">Reject</button>
-                        </div>
-                    </li>
-                }
-            </ul>
-        }
+            @if (!Admin.IsAdmin(User.Account))
+            {
+                <div class="card empty"><p class="h3">Admins only</p></div>
+            }
+            else if (pending.Count == 0)
+            {
+                <div class="card empty">
+                    <p class="h3">Nothing to review</p>
+                    <p class="muted">New public notes will appear here.</p>
+                </div>
+            }
+            else
+            {
+                <p class="share-info">@pending.Count note(s) waiting for approval</p>
+                <ul class="note-list">
+                    @foreach (var note in pending)
+                    {
+                        <li class="card review-card">
+                            <a class="note-card review-link" href="notes/@note.Id">
+                                <span class="thumb" aria-hidden="true">
+                                    @if (covers.TryGetValue(note.Id, out var cover))
+                                    {
+                                        <img src="media/@cover" alt="" loading="lazy" />
+                                    }
+                                </span>
+                                <span class="note-info">
+                                    <span class="note-title">@note.Title</span>
+                                    <span class="note-desc">@note.Text</span>
+                                    <span class="note-meta">@note.CreatedAt.ToString("dd.MM.yyyy") <span class="note-author">by @Names.LoginOf(note.UserId)</span></span>
+                                </span>
+                            </a>
+                            <div class="row">
+                                <button class="btn btn-small" @onclick="() => Decide(note, true)">Approve</button>
+                                <button class="btn btn-secondary btn-small" @onclick="() => Decide(note, false)">Reject</button>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
     </div>
     <BottomNav />
 </RequireSignIn>
@@ -79,6 +81,4 @@
         Load();
     }
 
-    private string LoginOf(string userId) =>
-        long.TryParse(userId, out var id) ? Accounts.FindById(id)?.User.Login ?? "unknown" : "unknown";
 }

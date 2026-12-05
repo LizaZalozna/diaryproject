@@ -12,27 +12,29 @@
             <h1 class="h2 outlined">Profile</h1>
             <ThemeToggle />
         </header>
-        <div class="card form">
-            <p class="label">Login</p>
-            <p class="profile-value">@User.DisplayName</p>
-            <p class="label">Email</p>
-            <p class="profile-value">@User.Email</p>
-            <p class="label">Storage</p>
-            <div class="storage-bar @StatusClass" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                 aria-valuenow="@Percent" aria-label="Storage used">
-                <span style="width: @(Math.Min(Percent, 100))%"></span>
+        <div class="screen-body">
+            <div class="card form">
+                <p class="label">Login</p>
+                <p class="profile-value">@User.DisplayName</p>
+                <p class="label">Email</p>
+                <p class="profile-value">@User.Email</p>
+                <p class="label">Storage</p>
+                <div class="storage-bar @StatusClass" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                     aria-valuenow="@Percent" aria-label="Storage used">
+                    <span style="width: @(Math.Min(Percent, 100))%"></span>
+                </div>
+                <p class="muted storage-text">
+                    @Sizes.Format(used) of @Sizes.Format(limit) used
+                    @if (status == StorageStatus.Warning) { <strong class="error"> · almost full</strong> }
+                    @if (status == StorageStatus.Exceeded) { <strong class="error"> · full, uploads blocked</strong> }
+                </p>
+                @* TODO: оплата Premium через LiqPay — поза межами демо, тут лише перемикач. *@
+                <label class="checkbox">
+                    <input type="checkbox" checked="@User.IsPremium" @onchange="TogglePremium" />
+                    <span>Premium (demo switch)</span>
+                </label>
+                <button class="btn btn-secondary btn-wide" @onclick="SignOut">Sign out</button>
             </div>
-            <p class="muted storage-text">
-                @Sizes.Format(used) of @Sizes.Format(limit) used
-                @if (status == StorageStatus.Warning) { <strong class="error"> · almost full</strong> }
-                @if (status == StorageStatus.Exceeded) { <strong class="error"> · full, uploads blocked</strong> }
-            </p>
-            @* TODO: оплата Premium через LiqPay — поза межами демо, тут лише перемикач. *@
-            <label class="checkbox">
-                <input type="checkbox" checked="@User.IsPremium" @onchange="TogglePremium" />
-                <span>Premium (demo switch)</span>
-            </label>
-            <button class="btn btn-secondary btn-wide" @onclick="SignOut">Sign out</button>
         </div>
     </div>
     <BottomNav />

@@ -5,7 +5,7 @@
 @inject NoteValidator Validator
 @inject InAppNotifier Notifier
 @inject MediaService Media
-@inject AccountStore Accounts
+@inject UserNames Names
 @inject NoteSharing Sharing
 @inject ModerationService Moderation
 @inject NavigationManager Nav
@@ -30,6 +30,7 @@
         else
         {
             <form class="editor-form" @onsubmit="Save">
+                <div class="screen-body">
                 <div class="card form">
                     <label class="label" for="title">Title</label>
                     <input id="title" class="input" @bind="title" @bind:event="oninput" placeholder="Type title" />
@@ -112,10 +113,7 @@
                         </ul>
                     }
 
-                    @if (error is not null)
-                    {
-                        <p class="error" role="alert">@error</p>
-                    }
+                </div>
                 </div>
 
                 <button type="submit" class="btn">Save</button>
@@ -146,7 +144,6 @@
     private string text = "";
     private string category = NoteValidator.Categories[0];
     private AccessLevel access = AccessLevel.Private;
-    private string? error;
     private bool confirmLeave;
 
     // Групові нотатки: автор керує доступом і учасниками, учасники можуть лише редагувати зміст.
@@ -189,8 +186,8 @@
         }
         original = found;
         isAuthor = NoteAccess.CanManage(found, User.UserId);
-        authorLogin = LoginOf(found.UserId);
-        shareWith = originalShareWith = string.Join(", ", members.Select(LoginOf));
+        authorLogin = Names.LoginOf(found.UserId);
+        shareWith = originalShareWith = string.Join(", ", members.Select(Names.LoginOf));
         title = found.Title;
         text = found.Text;
         category = found.Category ?? NoteValidator.Categories[0];
@@ -201,7 +198,6 @@
     // Файли читаються в пам'ять і зберігаються разом із нотаткою; ліміт перевіряється одразу.
     private async Task AddFiles(InputFileChangeEventArgs e)
     {
-        error = null;
         foreach (var file in e.GetMultipleFiles(10))
         {
             try
@@ -214,7 +210,7 @@
             }
             catch (ValidationException ex)
             {
-                error = $"{file.Name}: {ex.Message}";
+                Notifier.ShowError($"{file.Name}: {ex.Message}");
             }
         }
     }
@@ -271,12 +267,10 @@
         }
         catch (ValidationException ex)
         {
-            error = ex.Message;
+            Notifier.ShowError(ex.Message);
         }
     }
 
-    private string LoginOf(string userId) =>
-        long.TryParse(userId, out var id) ? Accounts.FindById(id)?.User.Login ?? "unknown" : "unknown";
 
     private void Close()
     {

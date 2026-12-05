@@ -13,10 +13,6 @@
                inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="Confirmation code" />
     </div>
     <p class="center-text">@ExpiryText</p>
-    @if (Error is not null)
-    {
-        <p class="error" role="alert">@Error</p>
-    }
     <button type="submit" class="btn">Confirm</button>
     <button type="button" class="btn btn-secondary" @onclick="OnResend">Resend</button>
 </form>
@@ -24,7 +20,6 @@
 @code {
     [Parameter, EditorRequired] public string Email { get; set; } = "";
     [Parameter] public DateTime? ExpiresAtUtc { get; set; }
-    [Parameter] public string? Error { get; set; }
     [Parameter] public EventCallback<string> OnConfirm { get; set; }
     [Parameter] public EventCallback OnResend { get; set; }
 

@@ -1,4 +1,5 @@
 @page "/reset/confirm"
+@inject InAppNotifier Notifier
 @inject AuthService Auth
 @inject AuthFlowState Flow
 @inject NavigationManager Nav
@@ -7,19 +8,20 @@
 
 <div class="screen">
     <AuthHeader Title="Check your mail" BackHref="reset" />
-    @if (Flow.ResetEmail is { } email)
-    {
-        <CodeEntry Email="@email" ExpiresAtUtc="@Auth.CodeExpiresAt(email, CodePurpose.PasswordReset)"
-                   Error="@error" OnConfirm="Confirm" OnResend="Resend" />
-    }
-    else
-    {
-        <p class="card">Start with <a href="reset">Reset password</a>.</p>
-    }
+    <div class="screen-body">
+        @if (Flow.ResetEmail is { } email)
+        {
+            <CodeEntry Email="@email" ExpiresAtUtc="@Auth.CodeExpiresAt(email, CodePurpose.PasswordReset)"
+                       OnConfirm="Confirm" OnResend="Resend" />
+        }
+        else
+        {
+            <p class="card">Start with <a href="reset">Reset password</a>.</p>
+        }
+    </div>
 </div>
 
 @code {
-    private string? error;
 
     private void Confirm(string code)
     {
@@ -31,13 +33,12 @@
         }
         catch (ValidationException ex)
         {
-            error = ex.Message;
+            Notifier.ShowError(ex.Message);
         }
     }
 
     private void Resend()
     {
         Auth.ResendCode(Flow.ResetEmail!, CodePurpose.PasswordReset);
-        error = null;
     }
 }

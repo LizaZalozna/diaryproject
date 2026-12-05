@@ -3,7 +3,7 @@
 @inject NoteRepository Repository
 @inject InAppNotifier Notifier
 @inject MediaService Media
-@inject AccountStore Accounts
+@inject UserNames Names
 @inject AdminAccount Admin
 @inject ModerationService Moderation
 @inject NavigationManager Nav
@@ -17,73 +17,80 @@
             <ThemeToggle />
         </header>
 
-        @if (note is null)
-        {
-            <div class="card empty">
-                <p class="h3">Note not found</p>
-                <a class="btn btn-small" href="notes">Back to notes</a>
-            </div>
-        }
-        else
-        {
-            <h1 class="h2 outlined note-heading">@note.Title</h1>
-            <div class="card note-card-view">
-                <p class="note-meta">
-                    @note.CreatedAt.ToString("dd.MM.yyyy HH:mm")
-                    @if (note.Category is not null)
-                    {
-                        <span class="chip">@note.Category</span>
-                    }
-                    <span class="chip chip-outline">@note.Access</span>
-                    @if (!isOwner)
-                    {
-                        <span class="note-author">by @author</span>
-                    }
-                    @if (note.Access == AccessLevel.Public && review != ReviewStatus.Approved)
-                    {
-                        <span class="chip chip-review @review.ToString().ToLowerInvariant()">@ReviewLabel(review)</span>
-                    }
-                </p>
-                @if (note.Access == AccessLevel.Group)
-                {
-                    <p class="share-info">Shared with @(memberLogins.Count == 0 ? "nobody yet" : string.Join(", ", memberLogins))</p>
-                }
-                <p class="note-text">@note.Text</p>
-                @foreach (var file in media)
-                {
-                    var src = $"media/{file.StoredName}";
-                    @switch (file.Kind)
-                    {
-                        case MediaKind.Photo:
-                            <img class="media" src="@src" alt="@file.FileName" />
-                            break;
-                        case MediaKind.Video:
-                            <video class="media" src="@src" controls preload="metadata"></video>
-                            break;
-                        default:
-                            <audio class="media-audio" src="@src" controls preload="metadata"></audio>
-                            break;
-                    }
-                }
-            </div>
-            @if (isAdmin && note.Access == AccessLevel.Public && review == ReviewStatus.Pending)
+        <div class="screen-body">
+            @if (note is null)
             {
-                <div class="row">
-                    <button class="btn btn-small" @onclick="() => Decide(true)">Approve</button>
-                    <button class="btn btn-secondary btn-small" @onclick="() => Decide(false)">Reject</button>
+                <div class="card empty">
+                    <p class="h3">Note not found</p>
+                    <a class="btn btn-small" href="notes">Back to notes</a>
                 </div>
             }
-            @* Чужу публічну нотатку можна лише читати; учасник групової може редагувати, але не видаляти. *@
-            @if (canEdit)
+            else
             {
-                <div class="row">
-                    <a class="btn btn-secondary btn-small" href="notes/@note.Id/edit">Edit</a>
-                    @if (isOwner)
+                <h1 class="h2 outlined note-heading">@note.Title</h1>
+                <div class="card note-card-view">
+                    <p class="note-meta">
+                        @note.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                        @if (note.Category is not null)
+                        {
+                            <span class="chip">@note.Category</span>
+                        }
+                        <span class="chip chip-outline">@note.Access</span>
+                        @if (!isOwner)
+                        {
+                            <span class="note-author">by @author</span>
+                        }
+                        @if (note.Access == AccessLevel.Public && review != ReviewStatus.Approved)
+                        {
+                            <span class="chip chip-review @review.ToString().ToLowerInvariant()">@ReviewLabel(review)</span>
+                        }
+                    </p>
+                    @if (note.Access == AccessLevel.Group)
                     {
-                        <button class="btn btn-small" @onclick="() => confirmDelete = true">Delete</button>
+                        <p class="share-info">Shared with @(memberLogins.Count == 0 ? "nobody yet" : string.Join(", ", memberLogins))</p>
+                    }
+                    <p class="note-text">@note.Text</p>
+                    @foreach (var file in media)
+                    {
+                        var src = $"media/{file.StoredName}";
+                        @switch (file.Kind)
+                        {
+                            case MediaKind.Photo:
+                                <img class="media" src="@src" alt="@file.FileName" />
+                                break;
+                            case MediaKind.Video:
+                                <video class="media" src="@src" controls preload="metadata"></video>
+                                break;
+                            default:
+                                <audio class="media-audio" src="@src" controls preload="metadata"></audio>
+                                break;
+                        }
                     }
                 </div>
             }
+        </div>
+        @if (note is not null)
+        {
+            <div class="screen-footer">
+                @if (isAdmin && note.Access == AccessLevel.Public && review == ReviewStatus.Pending)
+                {
+                    <div class="row">
+                        <button class="btn btn-small" @onclick="() => Decide(true)">Approve</button>
+                        <button class="btn btn-secondary btn-small" @onclick="() => Decide(false)">Reject</button>
+                    </div>
+                }
+                @* Чужу публічну нотатку можна лише читати; учасник групової може редагувати, але не видаляти. *@
+                @if (canEdit)
+                {
+                    <div class="row">
+                        <a class="btn btn-secondary btn-small" href="notes/@note.Id/edit">Edit</a>
+                        @if (isOwner)
+                        {
+                            <button class="btn btn-small" @onclick="() => confirmDelete = true">Delete</button>
+                        }
+                    </div>
+                }
+            </div>
         }
     </div>
 
@@ -124,8 +131,8 @@
         isOwner = note is not null && NoteAccess.CanManage(note, User.UserId);
         canEdit = note is not null && NoteAccess.CanEdit(note, User.UserId, members);
         if (note is not null && !isOwner)
-            author = LoginOf(note.UserId);
-        memberLogins = members.Select(LoginOf).ToList();
+            author = Names.LoginOf(note.UserId);
+        memberLogins = members.Select(Names.LoginOf).ToList();
         media = note is null ? [] : Media.ListByNote(note.Id);
     }
 
@@ -144,8 +151,6 @@
         Nav.NavigateTo("admin");
     }
 
-    private string LoginOf(string userId) =>
-        long.TryParse(userId, out var id) ? Accounts.FindById(id)?.User.Login ?? "unknown" : "unknown";
 
     private string BackHref => note is null ? "notes" : $"notes?tab={Notes.TabName(note.Access)}";
 

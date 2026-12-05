@@ -1,4 +1,5 @@
 @page "/signin"
+@inject InAppNotifier Notifier
 @inject AuthService Auth
 @inject AuthSession Session
 @inject NavigationManager Nav
@@ -8,24 +9,21 @@
 
 <div class="screen">
     <AuthHeader Title="Welcome back" />
-    <form class="card form" @onsubmit="Submit">
-        <label class="label" for="login">Login</label>
-        <input id="login" class="input" @bind="login" placeholder="Type your login or email" autocomplete="username" />
-        <label class="label" for="password">Password</label>
-        <input id="password" class="input" type="password" @bind="password" placeholder="Type your password" autocomplete="current-password" />
-        @if (error is not null)
-        {
-            <p class="error" role="alert">@error</p>
-        }
-        <button type="submit" class="btn">Sign in</button>
-        <a class="forgot-link" href="reset">Forgot password?</a>
-    </form>
+    <div class="screen-body">
+        <form class="card form" @onsubmit="Submit">
+            <label class="label" for="login">Login</label>
+            <input id="login" class="input" @bind="login" placeholder="Type your login or email" autocomplete="username" />
+            <label class="label" for="password">Password</label>
+            <input id="password" class="input" type="password" @bind="password" placeholder="Type your password" autocomplete="current-password" />
+            <button type="submit" class="btn">Sign in</button>
+            <a class="forgot-link" href="reset">Forgot password?</a>
+        </form>
+    </div>
     <p class="switch-pill">New here? <a href="signup">Sign up</a></p>
 </div>
 
 @code {
     private string login = "", password = "";
-    private string? error;
 
     private async Task Submit()
     {
@@ -37,7 +35,7 @@
         }
         catch (ValidationException ex)
         {
-            error = ex.Message;
+            Notifier.ShowError(ex.Message);
         }
     }
 }

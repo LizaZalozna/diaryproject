@@ -2,7 +2,7 @@
 @inject CurrentUser User
 @inject NoteRepository Repository
 @inject MediaService Media
-@inject AccountStore Accounts
+@inject UserNames Names
 @inject NavigationManager Nav
 
 <PageTitle>My diary</PageTitle>
@@ -102,7 +102,7 @@
                                     }
                                     else if (access != AccessLevel.Private)
                                     {
-                                        <span class="note-author">@(note.UserId == User.UserId ? "you" : AuthorOf(note))</span>
+                                        <span class="note-author">@(note.UserId == User.UserId ? "you" : Names.LoginOf(note.UserId))</span>
                                     }
                                 </span>
                             </span>
@@ -133,7 +133,6 @@
     private IReadOnlyList<Note> publicNotes = [];   // публічні нотатки всіх користувачів
     private IReadOnlyList<Note> sharedWithMe = [];  // групові нотатки інших авторів, де я учасник
     private Dictionary<long, ReviewStatus> myReviews = new();
-    private readonly Dictionary<string, string> authors = new();
     private IReadOnlyDictionary<long, string> covers = new Dictionary<long, string>();
     private string query = "";
     private string category = "";
@@ -179,15 +178,6 @@
         _ => "personal",
     };
 
-    private string AuthorOf(Note note)
-    {
-        if (!authors.TryGetValue(note.UserId, out var login))
-        {
-            login = long.TryParse(note.UserId, out var id) ? Accounts.FindById(id)?.User.Login ?? "unknown" : "unknown";
-            authors[note.UserId] = login;
-        }
-        return login;
-    }
 
     private static string Preview(string text) =>
         text.Length <= 40 ? text : text[..40].TrimEnd() + "…";
