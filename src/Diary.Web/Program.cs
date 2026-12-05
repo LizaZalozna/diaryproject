@@ -30,6 +30,12 @@ builder.Services.AddSingleton<CredentialsValidator>();
 // Автентифікація: сховище облікових записів, хешування, демо-пошта, сесії.
 builder.Services.AddScoped(sp => new AccountStore(sp.GetRequiredService<SqliteConnection>()));
 builder.Services.AddScoped<NoteSharing>();
+builder.Services.AddScoped<ModerationService>();
+
+// Адміністратор (модерує публічні нотатки): логін і пароль — в appsettings.json, секція Admin.
+var adminSection = builder.Configuration.GetSection("Admin");
+var adminAccount = new AdminAccount(adminSection["Login"] ?? "admin");
+builder.Services.AddSingleton(adminAccount);
 builder.Services.AddSingleton<PasswordHasher>();
 builder.Services.AddSingleton<IMailSender, DemoMailSender>();
 // Справжньої пошти в демо немає, тож код підтвердження фіксований (Auth:DemoCode в appsettings.json).
@@ -62,6 +68,16 @@ builder.Services.AddScoped(sp => new MediaRepository(sp.GetRequiredService<Sqlit
 builder.Services.AddScoped<MediaService>();
 
 var app = builder.Build();
+
+if (adminSection["Password"] is { } adminPassword)
+{
+    using var scope = app.Services.CreateScope();
+    adminAccount.EnsureCreated(
+        scope.ServiceProvider.GetRequiredService<AccountStore>(),
+        scope.ServiceProvider.GetRequiredService<PasswordHasher>(),
+        adminSection["Email"] ?? "admin@diary.local",
+        adminPassword);
+}
 
 if (!app.Environment.IsDevelopment())
 {

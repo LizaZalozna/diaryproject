@@ -7,6 +7,7 @@
 @inject MediaService Media
 @inject AccountStore Accounts
 @inject NoteSharing Sharing
+@inject ModerationService Moderation
 @inject NavigationManager Nav
 
 <PageTitle>@Heading</PageTitle>
@@ -56,6 +57,10 @@
                         </div>
                     </div>
 
+                    @if (access == AccessLevel.Public && isAuthor)
+                    {
+                        <p class="share-info">Public notes appear in the feed after an admin approves them.</p>
+                    }
                     @if (access == AccessLevel.Group)
                     {
                         @if (isAuthor)
@@ -249,7 +254,12 @@
             }
 
             if (isAuthor)
+            {
                 Repository.SetMembers(id, members?.Select(m => m.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)) ?? []);
+                Moderation.OnSaved(id, access);
+                if (access == AccessLevel.Public)
+                    Notifier.Send(userId, "Нотатку надіслано на перевірку");
+            }
 
             // Медіа зберігаються після нотатки; попередження про сховище (якщо буде) замінить повідомлення вище.
             foreach (var file in removed)

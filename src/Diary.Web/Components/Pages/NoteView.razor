@@ -4,6 +4,8 @@
 @inject InAppNotifier Notifier
 @inject MediaService Media
 @inject AccountStore Accounts
+@inject AdminAccount Admin
+@inject ModerationService Moderation
 @inject NavigationManager Nav
 
 <PageTitle>@(note?.Title ?? "Note")</PageTitle>
@@ -37,6 +39,10 @@
                     {
                         <span class="note-author">by @author</span>
                     }
+                    @if (note.Access == AccessLevel.Public && review != ReviewStatus.Approved)
+                    {
+                        <span class="chip chip-review @review.ToString().ToLowerInvariant()">@ReviewLabel(review)</span>
+                    }
                 </p>
                 @if (note.Access == AccessLevel.Group)
                 {
@@ -60,6 +66,13 @@
                     }
                 }
             </div>
+            @if (isAdmin && note.Access == AccessLevel.Public && review == ReviewStatus.Pending)
+            {
+                <div class="row">
+                    <button class="btn btn-small" @onclick="() => Decide(true)">Approve</button>
+                    <button class="btn btn-secondary btn-small" @onclick="() => Decide(false)">Reject</button>
+                </div>
+            }
             @* Чужу публічну нотатку можна лише читати; учасник групової може редагувати, але не видаляти. *@
             @if (canEdit)
             {
@@ -93,6 +106,8 @@
     private Note? note;
     private bool isOwner;
     private bool canEdit;
+    private bool isAdmin;
+    private ReviewStatus review = ReviewStatus.Approved;
     private string author = "";
     private List<string> memberLogins = [];
     private IReadOnlyList<MediaFile> media = [];
@@ -103,13 +118,30 @@
         var found = Repository.GetById(Id);
         // Свої нотатки — будь-які; групові — для учасників; чужі — лише публічні.
         var members = found is null ? [] : Repository.ListMembers(found.Id);
-        note = found is not null && NoteAccess.CanView(found, User.UserId, members) ? found : null;
+        isAdmin = Admin.IsAdmin(User.Account);
+        review = found?.Access == AccessLevel.Public ? Repository.ReviewOfPublic(found.Id) : ReviewStatus.Approved;
+        note = found is not null && NoteAccess.CanView(found, User.UserId, members, review, isAdmin) ? found : null;
         isOwner = note is not null && NoteAccess.CanManage(note, User.UserId);
         canEdit = note is not null && NoteAccess.CanEdit(note, User.UserId, members);
         if (note is not null && !isOwner)
             author = LoginOf(note.UserId);
         memberLogins = members.Select(LoginOf).ToList();
         media = note is null ? [] : Media.ListByNote(note.Id);
+    }
+
+    public static string ReviewLabel(ReviewStatus status) => status switch
+    {
+        ReviewStatus.Pending => "Pending review",
+        ReviewStatus.Rejected => "Rejected",
+        _ => "Approved",
+    };
+
+    private void Decide(bool approve)
+    {
+        if (note is null) return;
+        if (approve) Moderation.Approve(note.Id); else Moderation.Reject(note.Id);
+        Notifier.Send(User.UserId!, approve ? "Нотатку опубліковано" : "Нотатку відхилено");
+        Nav.NavigateTo("admin");
     }
 
     private string LoginOf(string userId) =>

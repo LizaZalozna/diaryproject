@@ -143,13 +143,17 @@ public sealed class NoteRepositoryTests : IDisposable
     }
 
     [Fact]
-    public void ListPublic_ReturnsPublicNotesOfAllUsers_NewestFirst()
+    public void ListPublic_ReturnsApprovedPublicNotesOfAllUsers_NewestFirst()
     {
         var day = new DateTime(2026, 12, 1, 10, 0, 0);
         _repository.Add(NewNote("Моя приватна", day));
-        _repository.Add(NewNote("Моя публічна", day.AddHours(1)) with { Access = AccessLevel.Public });
-        _repository.Add(NewNote("Чужа публічна", day.AddHours(2), "user-2") with { Access = AccessLevel.Public });
-        _repository.Add(NewNote("Чужа групова", day.AddHours(3), "user-2") with { Access = AccessLevel.Group });
+        var mine = _repository.Add(NewNote("Моя публічна", day.AddHours(1)) with { Access = AccessLevel.Public });
+        var other = _repository.Add(NewNote("Чужа публічна", day.AddHours(2), "user-2") with { Access = AccessLevel.Public });
+        var pending = _repository.Add(NewNote("Ще на перевірці", day.AddHours(3), "user-2") with { Access = AccessLevel.Public });
+        _repository.Add(NewNote("Чужа групова", day.AddHours(4), "user-2") with { Access = AccessLevel.Group });
+        _repository.SetReview(mine, ReviewStatus.Approved);
+        _repository.SetReview(other, ReviewStatus.Approved);
+        _repository.SetReview(pending, ReviewStatus.Pending);
 
         var result = _repository.ListPublic();
 

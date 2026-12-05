@@ -38,6 +38,14 @@ public sealed class NoteRepository
                 PRIMARY KEY (note_id, user_id)
             )
             """);
+        // Модерація публічних нотаток: рядок є лише в нотаток з доступом Public.
+        Execute("""
+            CREATE TABLE IF NOT EXISTS note_reviews (
+                note_id    INTEGER PRIMARY KEY,
+                status     INTEGER NOT NULL,
+                updated_at TEXT    NOT NULL
+            )
+            """);
     }
 
     /// <summary>Додає нотатку й повертає її id.</summary>
@@ -70,6 +78,7 @@ public sealed class NoteRepository
         if (cmd.ExecuteNonQuery() == 0)
             throw new NotFoundException($"Нотатку з id {id} не знайдено");
         SetMembers(id, []);
+        ClearReview(id);
     }
 
     public Note? GetById(long id)
@@ -100,14 +109,67 @@ public sealed class NoteRepository
         return result;
     }
 
-    /// <summary>Публічні нотатки всіх користувачів (стрічка «Public»), від найновіших.</summary>
-    public IReadOnlyList<Note> ListPublic()
+    /// <summary>Схвалені адміністратором публічні нотатки всіх користувачів (стрічка «Public»), від найновіших.</summary>
+    public IReadOnlyList<Note> ListPublic() => ListPublicWithStatus(ReviewStatus.Approved, newestFirst: true);
+
+    /// <summary>Публічні нотатки, що чекають на перевірку, від найстаріших (черга адміністратора).</summary>
+    public IReadOnlyList<Note> ListPendingReview() => ListPublicWithStatus(ReviewStatus.Pending, newestFirst: false);
+
+    /// <summary>Стан модерації публічної нотатки; нотатка без запису (збережена до появи модерації) вважається такою, що чекає.</summary>
+    public ReviewStatus ReviewOfPublic(long noteId) => GetReview(noteId) ?? ReviewStatus.Pending;
+
+    public void SetReview(long noteId, ReviewStatus status)
     {
         using var cmd = _connection.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO note_reviews (note_id, status, updated_at) VALUES (@note, @status, @at)
+            ON CONFLICT (note_id) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at
+            """;
+        AddParameter(cmd, "@note", noteId);
+        AddParameter(cmd, "@status", (int)status);
+        AddParameter(cmd, "@at", Format(DateTime.Now));
+        cmd.ExecuteNonQuery();
+    }
+
+    public void ClearReview(long noteId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "DELETE FROM note_reviews WHERE note_id = @note";
+        AddParameter(cmd, "@note", noteId);
+        cmd.ExecuteNonQuery();
+    }
+
+    public ReviewStatus? GetReview(long noteId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT status FROM note_reviews WHERE note_id = @note";
+        AddParameter(cmd, "@note", noteId);
+        var value = cmd.ExecuteScalar();
+        return value is null ? null : (ReviewStatus)Convert.ToInt32(value, CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Стани модерації нотаток користувача (для позначок «Pending» / «Rejected»).</summary>
+    public IReadOnlyDictionary<long, ReviewStatus> ReviewsOf(string userId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT r.note_id, r.status FROM note_reviews r JOIN notes n ON n.id = r.note_id WHERE n.user_id = @user";
+        AddParameter(cmd, "@user", userId);
+        using var reader = cmd.ExecuteReader();
+        var result = new Dictionary<long, ReviewStatus>();
+        while (reader.Read())
+            result[reader.GetInt64(0)] = (ReviewStatus)reader.GetInt64(1);
+        return result;
+    }
+
+    private IReadOnlyList<Note> ListPublicWithStatus(ReviewStatus status, bool newestFirst)
+    {
+        var order = newestFirst ? "DESC" : "ASC";
+        using var cmd = _connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT id, user_id, title, text, category, access, created_at FROM notes
-            WHERE access = {(int)AccessLevel.Public}
-            ORDER BY created_at DESC, id DESC
+            SELECT n.id, n.user_id, n.title, n.text, n.category, n.access, n.created_at
+            FROM notes n LEFT JOIN note_reviews r ON r.note_id = n.id
+            WHERE n.access = {(int)AccessLevel.Public} AND COALESCE(r.status, {(int)ReviewStatus.Pending}) = {(int)status}
+            ORDER BY n.created_at {order}, n.id {order}
             """;
         using var reader = cmd.ExecuteReader();
         var result = new List<Note>();

@@ -95,7 +95,12 @@
                                     {
                                         <span class="chip">@note.Category</span>
                                     }
-                                    @if (access != AccessLevel.Private)
+                                    @if (access == AccessLevel.Public && myReviews.TryGetValue(note.Id, out var status) && status != ReviewStatus.Approved
+                                         && note.UserId == User.UserId)
+                                    {
+                                        <span class="chip chip-review @status.ToString().ToLowerInvariant()">@NoteView.ReviewLabel(status)</span>
+                                    }
+                                    else if (access != AccessLevel.Private)
                                     {
                                         <span class="note-author">@(note.UserId == User.UserId ? "you" : AuthorOf(note))</span>
                                     }
@@ -127,6 +132,7 @@
     private IReadOnlyList<Note> myNotes = [];
     private IReadOnlyList<Note> publicNotes = [];   // публічні нотатки всіх користувачів
     private IReadOnlyList<Note> sharedWithMe = [];  // групові нотатки інших авторів, де я учасник
+    private Dictionary<long, ReviewStatus> myReviews = new();
     private readonly Dictionary<string, string> authors = new();
     private IReadOnlyDictionary<long, string> covers = new Dictionary<long, string>();
     private string query = "";
@@ -147,7 +153,12 @@
     {
         if (User.UserId is not { } userId) return;
         myNotes = Repository.ListByPeriod(userId, DateTime.MinValue, DateTime.MaxValue);
-        publicNotes = Repository.ListPublic();
+        // Стрічка: схвалені нотатки всіх + власні, що ще на перевірці або відхилені (видно лише авторові).
+        myReviews = myNotes.Where(n => n.Access == AccessLevel.Public)
+            .ToDictionary(n => n.Id, n => Repository.ReviewOfPublic(n.Id));
+        publicNotes = Repository.ListPublic()
+            .Concat(myNotes.Where(n => myReviews.TryGetValue(n.Id, out var s) && s != ReviewStatus.Approved))
+            .ToList();
         sharedWithMe = Repository.ListSharedWith(userId);
         covers = Media.FirstPhotosOfNotes(myNotes.Concat(publicNotes).Concat(sharedWithMe).Select(n => n.Id));
     }

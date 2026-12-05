@@ -590,3 +590,10 @@ body {
 .share-info { margin: 0; font-size: 16px; color: var(--placeholder); }
 .share-info strong { color: var(--text); }
 .select:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Модерація */
+.chip-review { background: var(--surface); border-style: dashed; }
+.chip-review.rejected { background: var(--error); color: #fff; border-style: solid; }
+.review-card { padding: 12px 14px 14px; border-radius: 20px; display: flex; flex-direction: column; gap: 10px; }
+.review-card .review-link { border: 0; padding: 0; min-height: 0; background: none; }
+.review-card .note-desc { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
