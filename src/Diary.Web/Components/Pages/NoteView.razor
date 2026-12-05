@@ -38,6 +38,10 @@
                         <span class="note-author">by @author</span>
                     }
                 </p>
+                @if (note.Access == AccessLevel.Group)
+                {
+                    <p class="share-info">Shared with @(memberLogins.Count == 0 ? "nobody yet" : string.Join(", ", memberLogins))</p>
+                }
                 <p class="note-text">@note.Text</p>
                 @foreach (var file in media)
                 {
@@ -56,12 +60,15 @@
                     }
                 }
             </div>
-            @* Чужу публічну нотатку можна лише читати. *@
-            @if (isOwner)
+            @* Чужу публічну нотатку можна лише читати; учасник групової може редагувати, але не видаляти. *@
+            @if (canEdit)
             {
                 <div class="row">
                     <a class="btn btn-secondary btn-small" href="notes/@note.Id/edit">Edit</a>
-                    <button class="btn btn-small" @onclick="() => confirmDelete = true">Delete</button>
+                    @if (isOwner)
+                    {
+                        <button class="btn btn-small" @onclick="() => confirmDelete = true">Delete</button>
+                    }
                 </div>
             }
         }
@@ -85,20 +92,28 @@
 
     private Note? note;
     private bool isOwner;
+    private bool canEdit;
     private string author = "";
+    private List<string> memberLogins = [];
     private IReadOnlyList<MediaFile> media = [];
     private bool confirmDelete;
 
     protected override void OnParametersSet()
     {
         var found = Repository.GetById(Id);
-        // Свої нотатки — будь-які; чужі — лише публічні.
-        isOwner = found is not null && found.UserId == User.UserId;
-        note = isOwner || found?.Access == AccessLevel.Public ? found : null;
-        if (note is not null && !isOwner && long.TryParse(note.UserId, out var authorId))
-            author = Accounts.FindById(authorId)?.User.Login ?? "unknown";
+        // Свої нотатки — будь-які; групові — для учасників; чужі — лише публічні.
+        var members = found is null ? [] : Repository.ListMembers(found.Id);
+        note = found is not null && NoteAccess.CanView(found, User.UserId, members) ? found : null;
+        isOwner = note is not null && NoteAccess.CanManage(note, User.UserId);
+        canEdit = note is not null && NoteAccess.CanEdit(note, User.UserId, members);
+        if (note is not null && !isOwner)
+            author = LoginOf(note.UserId);
+        memberLogins = members.Select(LoginOf).ToList();
         media = note is null ? [] : Media.ListByNote(note.Id);
     }
+
+    private string LoginOf(string userId) =>
+        long.TryParse(userId, out var id) ? Accounts.FindById(id)?.User.Login ?? "unknown" : "unknown";
 
     private string BackHref => note is null ? "notes" : $"notes?tab={Notes.TabName(note.Access)}";
 

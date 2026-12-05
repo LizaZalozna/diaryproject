@@ -5,6 +5,8 @@
 @inject NoteValidator Validator
 @inject InAppNotifier Notifier
 @inject MediaService Media
+@inject AccountStore Accounts
+@inject NoteSharing Sharing
 @inject NavigationManager Nav
 
 <PageTitle>@Heading</PageTitle>
@@ -46,13 +48,27 @@
                         </div>
                         <div class="field">
                             <label class="label-sm" for="access">Access</label>
-                            <select id="access" class="select" @bind="access">
+                            <select id="access" class="select" @bind="access" disabled="@(!isAuthor)">
                                 <option value="@AccessLevel.Private">Private</option>
                                 <option value="@AccessLevel.Public">Public</option>
-                                <option value="@AccessLevel.Group">@(User.IsPremium ? "Group" : "Group (Premium)")</option>
+                                <option value="@AccessLevel.Group">@(User.IsPremium || !isAuthor ? "Group" : "Group (Premium)")</option>
                             </select>
                         </div>
                     </div>
+
+                    @if (access == AccessLevel.Group)
+                    {
+                        @if (isAuthor)
+                        {
+                            <label class="label-sm" for="share">Share with</label>
+                            <input id="share" class="input" @bind="shareWith" @bind:event="oninput"
+                                   placeholder="Logins, e.g. liza, nastya" autocomplete="off" />
+                        }
+                        else
+                        {
+                            <p class="share-info">Shared by <strong>@authorLogin</strong> with @shareWith</p>
+                        }
+                    }
 
                     <p class="label-sm">Add multimedia</p>
                     <div class="media-row">
@@ -128,6 +144,12 @@
     private string? error;
     private bool confirmLeave;
 
+    // Групові нотатки: автор керує доступом і учасниками, учасники можуть лише редагувати зміст.
+    private bool isAuthor = true;
+    private string authorLogin = "";
+    private string shareWith = "";
+    private string originalShareWith = "";
+
     private sealed record PendingFile(string Name, MediaKind Kind, byte[] Data);
 
     private static readonly (string Label, string Accept)[] Pickers =
@@ -148,18 +170,22 @@
     private bool IsDirty => pending.Count > 0 || removed.Count > 0 || (original is null
         ? title.Length > 0 || text.Length > 0
         : title != original.Title || text != original.Text
-          || category != original.Category || access != original.Access);
+          || category != original.Category || access != original.Access || shareWith != originalShareWith);
 
     protected override void OnParametersSet()
     {
         if (Id is null) return;
         var found = Repository.GetById(Id.Value);
-        if (found is null || found.UserId != User.UserId)
+        var members = found is null ? [] : Repository.ListMembers(found.Id);
+        if (found is null || !NoteAccess.CanEdit(found, User.UserId, members))
         {
             notFound = true;
             return;
         }
         original = found;
+        isAuthor = NoteAccess.CanManage(found, User.UserId);
+        authorLogin = LoginOf(found.UserId);
+        shareWith = originalShareWith = string.Join(", ", members.Select(LoginOf));
         title = found.Title;
         text = found.Text;
         category = found.Category ?? NoteValidator.Categories[0];
@@ -196,9 +222,19 @@
             var validTitle = Validator.ValidateTitle(title);
             var validText = Validator.ValidateText(text);
             var validCategory = Validator.ValidateCategory(category);
-            Validator.ValidateAccess(access, User.IsPremium);
-
             var userId = User.UserId!;
+            IReadOnlyList<User>? members = null;
+            if (isAuthor)
+            {
+                Validator.ValidateAccess(access, User.IsPremium);
+                if (access == AccessLevel.Group)
+                    members = Sharing.ResolveMembers(shareWith, userId);
+            }
+            else
+            {
+                access = original!.Access; // учасник не змінює доступ
+            }
+
             long id;
             if (original is null)
             {
@@ -211,6 +247,9 @@
                 Repository.Update(original with { Title = validTitle, Text = validText, Category = validCategory, Access = access });
                 Notifier.Send(userId, "Нотатку оновлено");
             }
+
+            if (isAuthor)
+                Repository.SetMembers(id, members?.Select(m => m.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)) ?? []);
 
             // Медіа зберігаються після нотатки; попередження про сховище (якщо буде) замінить повідомлення вище.
             foreach (var file in removed)
@@ -225,6 +264,9 @@
             error = ex.Message;
         }
     }
+
+    private string LoginOf(string userId) =>
+        long.TryParse(userId, out var id) ? Accounts.FindById(id)?.User.Login ?? "unknown" : "unknown";
 
     private void Close()
     {

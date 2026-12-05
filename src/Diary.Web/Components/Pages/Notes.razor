@@ -44,10 +44,18 @@
         @if (Visible.Count == 0)
         {
             <div class="card empty">
-                @if (access == AccessLevel.Group && !User.IsPremium)
+                @if (access == AccessLevel.Group && GroupNotes.Count == 0)
                 {
-                    <p class="h3">Group notes need Premium</p>
-                    <a class="btn btn-small" href="profile">Get Premium</a>
+                    <p class="h3">No group notes yet</p>
+                    @if (User.IsPremium)
+                    {
+                        <p class="muted">Set a note’s access to Group and add logins to share it.</p>
+                    }
+                    else
+                    {
+                        <p class="muted">Notes others share with you appear here. To share your own, get Premium.</p>
+                        <a class="btn btn-small" href="profile">Get Premium</a>
+                    }
                 }
                 else if (access == AccessLevel.Public && publicNotes.Count == 0)
                 {
@@ -87,7 +95,7 @@
                                     {
                                         <span class="chip">@note.Category</span>
                                     }
-                                    @if (access == AccessLevel.Public)
+                                    @if (access != AccessLevel.Private)
                                     {
                                         <span class="note-author">@(note.UserId == User.UserId ? "you" : AuthorOf(note))</span>
                                     }
@@ -118,6 +126,7 @@
 
     private IReadOnlyList<Note> myNotes = [];
     private IReadOnlyList<Note> publicNotes = [];   // публічні нотатки всіх користувачів
+    private IReadOnlyList<Note> sharedWithMe = [];  // групові нотатки інших авторів, де я учасник
     private readonly Dictionary<string, string> authors = new();
     private IReadOnlyDictionary<long, string> covers = new Dictionary<long, string>();
     private string query = "";
@@ -125,15 +134,22 @@
     private AccessLevel access = AccessLevel.Private;
     private bool showFilters;
 
-    private IReadOnlyList<Note> Visible =>
-        NoteSearch.Filter(access == AccessLevel.Public ? publicNotes : myNotes, query, access, category);
+    private IReadOnlyList<Note> GroupNotes => myNotes.Where(n => n.Access == AccessLevel.Group).Concat(sharedWithMe).ToList();
+
+    private IReadOnlyList<Note> Visible => NoteSearch.Filter(access switch
+    {
+        AccessLevel.Public => publicNotes,
+        AccessLevel.Group => GroupNotes,
+        _ => myNotes,
+    }, query, access, category);
 
     protected override void OnInitialized()
     {
         if (User.UserId is not { } userId) return;
         myNotes = Repository.ListByPeriod(userId, DateTime.MinValue, DateTime.MaxValue);
         publicNotes = Repository.ListPublic();
-        covers = Media.FirstPhotosOfNotes(myNotes.Concat(publicNotes).Select(n => n.Id));
+        sharedWithMe = Repository.ListSharedWith(userId);
+        covers = Media.FirstPhotosOfNotes(myNotes.Concat(publicNotes).Concat(sharedWithMe).Select(n => n.Id));
     }
 
     protected override void OnParametersSet() =>

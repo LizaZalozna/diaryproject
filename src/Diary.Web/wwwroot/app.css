@@ -587,3 +587,6 @@ body {
 
 /* Автор публічної нотатки */
 .note-author { color: var(--placeholder); font-size: 14px; }
+.share-info { margin: 0; font-size: 16px; color: var(--placeholder); }
+.share-info strong { color: var(--text); }
+.select:disabled { opacity: .6; cursor: not-allowed; }

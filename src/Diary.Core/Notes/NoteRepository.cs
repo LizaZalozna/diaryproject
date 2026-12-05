@@ -30,6 +30,14 @@ public sealed class NoteRepository
                 created_at TEXT    NOT NULL
             )
             """);
+        // Учасники групових нотаток (з ким автор поділився нотаткою).
+        Execute("""
+            CREATE TABLE IF NOT EXISTS note_members (
+                note_id INTEGER NOT NULL,
+                user_id TEXT    NOT NULL,
+                PRIMARY KEY (note_id, user_id)
+            )
+            """);
     }
 
     /// <summary>Додає нотатку й повертає її id.</summary>
@@ -61,6 +69,7 @@ public sealed class NoteRepository
         AddParameter(cmd, "@id", id);
         if (cmd.ExecuteNonQuery() == 0)
             throw new NotFoundException($"Нотатку з id {id} не знайдено");
+        SetMembers(id, []);
     }
 
     public Note? GetById(long id)
@@ -100,6 +109,60 @@ public sealed class NoteRepository
             WHERE access = {(int)AccessLevel.Public}
             ORDER BY created_at DESC, id DESC
             """;
+        using var reader = cmd.ExecuteReader();
+        var result = new List<Note>();
+        while (reader.Read())
+            result.Add(Map(reader));
+        return result;
+    }
+
+    /// <summary>Замінює список учасників групової нотатки.</summary>
+    public void SetMembers(long noteId, IEnumerable<string> userIds)
+    {
+        using var transaction = _connection.BeginTransaction();
+        using (var delete = _connection.CreateCommand())
+        {
+            delete.Transaction = transaction;
+            delete.CommandText = "DELETE FROM note_members WHERE note_id = @note";
+            AddParameter(delete, "@note", noteId);
+            delete.ExecuteNonQuery();
+        }
+        foreach (var userId in userIds.Distinct())
+        {
+            using var insert = _connection.CreateCommand();
+            insert.Transaction = transaction;
+            insert.CommandText = "INSERT INTO note_members (note_id, user_id) VALUES (@note, @user)";
+            AddParameter(insert, "@note", noteId);
+            AddParameter(insert, "@user", userId);
+            insert.ExecuteNonQuery();
+        }
+        transaction.Commit();
+    }
+
+    /// <summary>Id користувачів, з якими поділилися нотаткою.</summary>
+    public IReadOnlyList<string> ListMembers(long noteId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT user_id FROM note_members WHERE note_id = @note ORDER BY rowid";
+        AddParameter(cmd, "@note", noteId);
+        using var reader = cmd.ExecuteReader();
+        var result = new List<string>();
+        while (reader.Read())
+            result.Add(reader.GetString(0));
+        return result;
+    }
+
+    /// <summary>Групові нотатки інших авторів, якими поділилися з користувачем, від найновіших.</summary>
+    public IReadOnlyList<Note> ListSharedWith(string userId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT n.id, n.user_id, n.title, n.text, n.category, n.access, n.created_at
+            FROM notes n JOIN note_members m ON m.note_id = n.id
+            WHERE m.user_id = @user AND n.access = {(int)AccessLevel.Group}
+            ORDER BY n.created_at DESC, n.id DESC
+            """;
+        AddParameter(cmd, "@user", userId);
         using var reader = cmd.ExecuteReader();
         var result = new List<Note>();
         while (reader.Read())

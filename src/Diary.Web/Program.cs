@@ -29,6 +29,7 @@ builder.Services.AddSingleton<CredentialsValidator>();
 
 // Автентифікація: сховище облікових записів, хешування, демо-пошта, сесії.
 builder.Services.AddScoped(sp => new AccountStore(sp.GetRequiredService<SqliteConnection>()));
+builder.Services.AddScoped<NoteSharing>();
 builder.Services.AddSingleton<PasswordHasher>();
 builder.Services.AddSingleton<IMailSender, DemoMailSender>();
 // Справжньої пошти в демо немає, тож код підтвердження фіксований (Auth:DemoCode в appsettings.json).
