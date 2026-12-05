@@ -129,6 +129,9 @@
 @code {
     [Parameter] public long? Id { get; set; }
 
+    // Нова нотатка отримує доступ вкладки, з якої її створюють (?access=public|group).
+    [SupplyParameterFromQuery(Name = "access")] public string? InitialAccess { get; set; }
+
     private Note? original;
     private bool notFound;
     private string title = "";
@@ -177,7 +180,16 @@
 
     protected override void OnParametersSet()
     {
-        if (Id is null) return;
+        if (Id is null)
+        {
+            access = InitialAccess switch
+            {
+                "public" => AccessLevel.Public,
+                "group" when User.IsPremium => AccessLevel.Group, // без Premium групову не створити
+                _ => AccessLevel.Private,
+            };
+            return;
+        }
         var found = Repository.GetById(Id.Value);
         var members = found is null ? [] : Repository.ListMembers(found.Id);
         if (found is null || !NoteAccess.CanEdit(found, User.UserId, members))
