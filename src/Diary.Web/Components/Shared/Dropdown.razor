@@ -1,0 +1,59 @@
+@* Випадний список за макетом (UI Kit → Dropdown/Category): закритий — поле зі стрілкою;
+   відкритий — список інших варіантів «випадає» під полем поверх вмісту, не зсуваючи розмітку. *@
+@typeparam TValue
+
+<div class="dropdown @(isOpen ? "open" : "")" @onkeydown="OnKeyDown">
+    <button type="button" id="@Id" class="dropdown-toggle" disabled="@Disabled"
+            aria-haspopup="listbox" aria-expanded="@isOpen" aria-label="@AriaLabel" @onclick="Toggle">
+        <span class="dropdown-value">@SelectedLabel</span>
+        <svg class="dropdown-arrow" width="16" height="10" viewBox="0 0 19 13" aria-hidden="true">
+            <path d="M1.08 1.08 9.29 11.08 17.49 1.08" fill="none" stroke="currentColor" stroke-width="2.17" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+    </button>
+    @if (isOpen)
+    {
+        <div class="dropdown-backdrop" @onclick="Close"></div>
+        <ul class="dropdown-panel" role="listbox">
+            @foreach (var option in OtherOptions)
+            {
+                <li>
+                    <button type="button" role="option" aria-selected="false" class="dropdown-option"
+                            @onclick="() => SelectAsync(option.Value)">@option.Label</button>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DropdownOption<TValue>> Options { get; set; } = [];
+    [Parameter] public TValue Value { get; set; } = default!;
+    [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    private bool isOpen;
+
+    private void Toggle() => isOpen = !isOpen && !Disabled;
+
+    private void Close() => isOpen = false;
+
+    private async Task SelectAsync(TValue value)
+    {
+        isOpen = false;
+        await ValueChanged.InvokeAsync(value);
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") isOpen = false;
+        else if (e.Key == "ArrowDown" && !Disabled) isOpen = true;
+    }
+
+    private string SelectedLabel =>
+        Options.FirstOrDefault(o => EqualityComparer<TValue>.Default.Equals(o.Value, Value))?.Label ?? "";
+
+    private IEnumerable<DropdownOption<TValue>> OtherOptions =>
+        Options.Where(o => !EqualityComparer<TValue>.Default.Equals(o.Value, Value));
+}

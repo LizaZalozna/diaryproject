@@ -22,13 +22,7 @@
 
         @if (showFilters)
         {
-            <select class="select" @bind="category" aria-label="Category">
-                <option value="">All categories</option>
-                @foreach (var c in NoteValidator.Categories)
-                {
-                    <option value="@c">@c</option>
-                }
-            </select>
+            <Dropdown Options="CategoryFilterOptions" @bind-Value="category" AriaLabel="Category" />
         }
 
         <div class="tabs" role="tablist">
@@ -128,6 +122,9 @@
 
     // Вкладка зберігається в адресі (?tab=public), тож «Назад» з нотатки повертає на ту саму вкладку.
     [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
+
+    private static readonly IReadOnlyList<DropdownOption<string>> CategoryFilterOptions =
+        [new("", "All categories"), .. NoteValidator.Categories.Select(c => new DropdownOption<string>(c, c))];
 
     private IReadOnlyList<Note> myNotes = [];
     private IReadOnlyList<Note> publicNotes = [];   // публічні нотатки всіх користувачів

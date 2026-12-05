@@ -17,10 +17,6 @@
     --grid: #d56c6c;
 }
 
-[data-theme="dark"] .select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1.5 1.5 8 8l6.5-6.5' fill='none' stroke='%23ebebeb' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
 [data-theme="dark"] {
     --bg: #1b0909;
     --surface: #101010;
@@ -256,7 +252,7 @@ body {
 .form > .label:first-child, .form > .label-sm:first-child { margin-top: 0; }
 .form > .btn { align-self: center; width: 100%; margin-top: 12px; }
 
-.input, .select, .textarea {
+.input, .textarea {
     width: 100%;
     font: inherit;
     font-size: 20px;
@@ -269,15 +265,6 @@ body {
 .textarea { min-height: 153px; border-radius: 34px; padding: 14px 24px; resize: vertical; }
 .input::placeholder, .textarea::placeholder { color: var(--placeholder); opacity: 1; }
 
-.select {
-    height: 52px;
-    border-radius: 16px;
-    padding: 0 40px 0 14px;
-    background: var(--select) no-repeat right 14px center / 16px 10px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M1.5 1.5 8 8l6.5-6.5' fill='none' stroke='%230f0f0f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    appearance: none;
-    cursor: pointer;
-}
 
 .row { display: flex; gap: 13px; }
 .row > * { flex: 1; min-width: 0; }
@@ -610,7 +597,6 @@ body {
 .note-author { color: var(--placeholder); font-size: 14px; }
 .share-info { margin: 0; font-size: 16px; color: var(--placeholder); }
 .share-info strong { color: var(--text); }
-.select:disabled { opacity: .6; cursor: not-allowed; }
 
 /* Модерація */
 .chip-review { background: var(--surface); border-style: dashed; }
@@ -618,6 +604,65 @@ body {
 .review-card { padding: 12px 14px 14px; border-radius: 20px; display: flex; flex-direction: column; gap: 10px; }
 .review-card .review-link { border: 0; padding: 0; min-height: 0; background: none; }
 .review-card .note-desc { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+
+/* Випадний список (UI Kit → Dropdown/Category): 134×52, радіус 16, обведення 3px;
+   відкритий — рамка поля кольору акценту, панель з іншими варіантами під ним */
+.dropdown { position: relative; }
+.dropdown-toggle {
+    position: relative;
+    width: 100%;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 0 10px 0 14px;
+    border: 3px solid var(--outline);
+    border-radius: 16px;
+    background: var(--select);
+    color: var(--text);
+    font: inherit;
+    font-size: 20px;
+    cursor: pointer;
+}
+.dropdown-toggle:disabled { opacity: .6; cursor: not-allowed; }
+.dropdown-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-arrow { flex-shrink: 0; }
+.dropdown.open .dropdown-toggle { border-color: var(--tab-active); }
+/* Шари: нижнє меню 5 < список 10–12 < діалоги 15 < сповіщення 20 */
+.dropdown.open .dropdown-toggle { z-index: 12; }
+.dropdown-backdrop { position: fixed; inset: 0; z-index: 10; }
+.dropdown-panel {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    right: 0;
+    z-index: 11;
+    margin: 0;
+    padding: 52px 0 8px;
+    list-style: none;
+    background: var(--select);
+    border: 3px solid var(--outline);
+    border-radius: 16px;
+}
+.dropdown-option {
+    width: 100%;
+    padding: 0 14px;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 20px;
+    line-height: 26px;
+    text-align: left;
+    cursor: pointer;
+}
+.dropdown-option:hover, .dropdown-option:focus-visible { color: var(--primary); outline: none; }
+
+/* Редактор: картка заповнює висоту, а поле тексту забирає вільне місце й стискається,
+   коли з'являється «Share with», — тож форма вміщується на екрані без прокрутки */
+.editor-form .screen-body > .card { flex: 1 0 auto; display: flex; flex-direction: column; }
+.editor-form #text { flex: 1 1 0; min-height: 84px; resize: none; }
 
 /* Помилка форми — та сама плашка зверху, але з червоною рамкою */
 .toast.toast-error { background: var(--surface); color: var(--error); border-color: var(--error); border-width: 3px; }
