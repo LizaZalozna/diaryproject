@@ -60,6 +60,24 @@ public sealed class MediaRepository
             .GroupBy(m => m.NoteId)
             .ToDictionary(g => g.Key, g => g.First().StoredName);
 
+    /// <summary>Перше фото кожної з указаних нотаток (наприклад, чужих публічних).</summary>
+    public IReadOnlyDictionary<long, string> FirstPhotosOfNotes(IEnumerable<long> noteIds)
+    {
+        var ids = noteIds.Distinct().ToList();
+        var result = new Dictionary<long, string>();
+        if (ids.Count == 0) return result;
+        using var cmd = _connection.CreateCommand();
+        var names = ids.Select((_, i) => "@n" + i).ToList();
+        cmd.CommandText = $"SELECT note_id, stored_name FROM media WHERE kind = {(int)MediaKind.Photo} " +
+                          $"AND note_id IN ({string.Join(", ", names)}) ORDER BY id";
+        for (var i = 0; i < ids.Count; i++)
+            AddParameter(cmd, names[i], ids[i]);
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            result.TryAdd(r.GetInt64(0), r.GetString(1));
+        return result;
+    }
+
     /// <summary>Скільки байтів займають усі файли користувача.</summary>
     public long UsedBytes(string userId)
     {

@@ -29,6 +29,8 @@ public sealed class MediaService
 
     public IReadOnlyDictionary<long, string> FirstPhotos(string userId) => _repository.FirstPhotos(userId);
 
+    public IReadOnlyDictionary<long, string> FirstPhotosOfNotes(IEnumerable<long> noteIds) => _repository.FirstPhotosOfNotes(noteIds);
+
     public long LimitBytes(bool isPremium) => _storage.LimitFor(isPremium);
 
     /// <summary>

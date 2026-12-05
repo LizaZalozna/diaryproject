@@ -91,6 +91,22 @@ public sealed class NoteRepository
         return result;
     }
 
+    /// <summary>Публічні нотатки всіх користувачів (стрічка «Public»), від найновіших.</summary>
+    public IReadOnlyList<Note> ListPublic()
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT id, user_id, title, text, category, access, created_at FROM notes
+            WHERE access = {(int)AccessLevel.Public}
+            ORDER BY created_at DESC, id DESC
+            """;
+        using var reader = cmd.ExecuteReader();
+        var result = new List<Note>();
+        while (reader.Read())
+            result.Add(Map(reader));
+        return result;
+    }
+
     private DbCommand Command(string sql, Note note)
     {
         var cmd = _connection.CreateCommand();

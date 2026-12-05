@@ -3,6 +3,7 @@
 @inject NoteRepository Repository
 @inject InAppNotifier Notifier
 @inject MediaService Media
+@inject AccountStore Accounts
 @inject NavigationManager Nav
 
 <PageTitle>@(note?.Title ?? "Note")</PageTitle>
@@ -10,7 +11,7 @@
 <RequireSignIn>
     <div class="screen">
         <header class="top-bar">
-            <a class="round-btn" href="notes" aria-label="Back">@((MarkupString)Icons.Back)</a>
+            <a class="round-btn" href="@BackHref" aria-label="Back">@((MarkupString)Icons.Back)</a>
             <ThemeToggle />
         </header>
 
@@ -32,6 +33,10 @@
                         <span class="chip">@note.Category</span>
                     }
                     <span class="chip chip-outline">@note.Access</span>
+                    @if (!isOwner)
+                    {
+                        <span class="note-author">by @author</span>
+                    }
                 </p>
                 <p class="note-text">@note.Text</p>
                 @foreach (var file in media)
@@ -51,10 +56,14 @@
                     }
                 }
             </div>
-            <div class="row">
-                <a class="btn btn-secondary btn-small" href="notes/@note.Id/edit">Edit</a>
-                <button class="btn btn-small" @onclick="() => confirmDelete = true">Delete</button>
-            </div>
+            @* Чужу публічну нотатку можна лише читати. *@
+            @if (isOwner)
+            {
+                <div class="row">
+                    <a class="btn btn-secondary btn-small" href="notes/@note.Id/edit">Edit</a>
+                    <button class="btn btn-small" @onclick="() => confirmDelete = true">Delete</button>
+                </div>
+            }
         }
     </div>
 
@@ -75,20 +84,27 @@
     [Parameter] public long Id { get; set; }
 
     private Note? note;
+    private bool isOwner;
+    private string author = "";
     private IReadOnlyList<MediaFile> media = [];
     private bool confirmDelete;
 
     protected override void OnParametersSet()
     {
         var found = Repository.GetById(Id);
-        // Чужі нотатки не показуємо (поки немає публічної стрічки).
-        note = found is not null && found.UserId == User.UserId ? found : null;
+        // Свої нотатки — будь-які; чужі — лише публічні.
+        isOwner = found is not null && found.UserId == User.UserId;
+        note = isOwner || found?.Access == AccessLevel.Public ? found : null;
+        if (note is not null && !isOwner && long.TryParse(note.UserId, out var authorId))
+            author = Accounts.FindById(authorId)?.User.Login ?? "unknown";
         media = note is null ? [] : Media.ListByNote(note.Id);
     }
 
+    private string BackHref => note is null ? "notes" : $"notes?tab={Notes.TabName(note.Access)}";
+
     private void Delete()
     {
-        if (note is null) return;
+        if (note is null || !isOwner) return;
         Media.RemoveAllForNote(note.Id);
         Repository.Delete(note.Id);
         Notifier.Send(note.UserId, "Нотатку видалено");

@@ -141,4 +141,26 @@ public sealed class NoteRepositoryTests : IDisposable
         Assert.Equal("Study", saved.Category);
         Assert.Empty(afterDelete);
     }
+
+    [Fact]
+    public void ListPublic_ReturnsPublicNotesOfAllUsers_NewestFirst()
+    {
+        var day = new DateTime(2026, 12, 1, 10, 0, 0);
+        _repository.Add(NewNote("Моя приватна", day));
+        _repository.Add(NewNote("Моя публічна", day.AddHours(1)) with { Access = AccessLevel.Public });
+        _repository.Add(NewNote("Чужа публічна", day.AddHours(2), "user-2") with { Access = AccessLevel.Public });
+        _repository.Add(NewNote("Чужа групова", day.AddHours(3), "user-2") with { Access = AccessLevel.Group });
+
+        var result = _repository.ListPublic();
+
+        Assert.Equal(["Чужа публічна", "Моя публічна"], result.Select(n => n.Title));
+    }
+
+    [Fact]
+    public void ListPublic_NoPublicNotes_ReturnsEmpty()
+    {
+        _repository.Add(NewNote("Приватна", DateTime.Now));
+
+        Assert.Empty(_repository.ListPublic());
+    }
 }

@@ -2,6 +2,8 @@
 @inject CurrentUser User
 @inject NoteRepository Repository
 @inject MediaService Media
+@inject AccountStore Accounts
+@inject NavigationManager Nav
 
 <PageTitle>My diary</PageTitle>
 
@@ -33,7 +35,7 @@
             @foreach (var (level, label) in Tabs)
             {
                 <button role="tab" class="tab @(access == level ? "active" : "")"
-                        aria-selected="@(access == level)" @onclick="() => access = level">@label</button>
+                        aria-selected="@(access == level)" @onclick="() => SelectTab(level)">@label</button>
             }
         </div>
 
@@ -47,7 +49,12 @@
                     <p class="h3">Group notes need Premium</p>
                     <a class="btn btn-small" href="profile">Get Premium</a>
                 }
-                else if (allNotes.Count == 0)
+                else if (access == AccessLevel.Public && publicNotes.Count == 0)
+                {
+                    <p class="h3">No public notes yet</p>
+                    <p class="muted">Set a note’s access to Public to share it with everyone.</p>
+                }
+                else if (access != AccessLevel.Public && myNotes.Count == 0)
                 {
                     <p class="h3">You don’t have any notes yet</p>
                 }
@@ -80,6 +87,10 @@
                                     {
                                         <span class="chip">@note.Category</span>
                                     }
+                                    @if (access == AccessLevel.Public)
+                                    {
+                                        <span class="note-author">@(note.UserId == User.UserId ? "you" : AuthorOf(note))</span>
+                                    }
                                 </span>
                             </span>
                         </a>
@@ -102,22 +113,53 @@
         (AccessLevel.Group, "Group"),
     ];
 
-    private IReadOnlyList<Note> allNotes = [];
+    // Вкладка зберігається в адресі (?tab=public), тож «Назад» з нотатки повертає на ту саму вкладку.
+    [SupplyParameterFromQuery(Name = "tab")] public string? Tab { get; set; }
+
+    private IReadOnlyList<Note> myNotes = [];
+    private IReadOnlyList<Note> publicNotes = [];   // публічні нотатки всіх користувачів
+    private readonly Dictionary<string, string> authors = new();
     private IReadOnlyDictionary<long, string> covers = new Dictionary<long, string>();
     private string query = "";
     private string category = "";
     private AccessLevel access = AccessLevel.Private;
     private bool showFilters;
 
-    private IReadOnlyList<Note> Visible => NoteSearch.Filter(allNotes, query, access, category);
+    private IReadOnlyList<Note> Visible =>
+        NoteSearch.Filter(access == AccessLevel.Public ? publicNotes : myNotes, query, access, category);
 
     protected override void OnInitialized()
     {
-        if (User.UserId is { } userId)
+        if (User.UserId is not { } userId) return;
+        myNotes = Repository.ListByPeriod(userId, DateTime.MinValue, DateTime.MaxValue);
+        publicNotes = Repository.ListPublic();
+        covers = Media.FirstPhotosOfNotes(myNotes.Concat(publicNotes).Select(n => n.Id));
+    }
+
+    protected override void OnParametersSet() =>
+        access = Tabs.FirstOrDefault(t => TabName(t.Level) == Tab?.ToLowerInvariant()).Level;
+
+    private void SelectTab(AccessLevel level)
+    {
+        access = level;
+        Nav.NavigateTo($"notes?tab={TabName(level)}", replace: true);
+    }
+
+    public static string TabName(AccessLevel level) => level switch
+    {
+        AccessLevel.Public => "public",
+        AccessLevel.Group => "group",
+        _ => "personal",
+    };
+
+    private string AuthorOf(Note note)
+    {
+        if (!authors.TryGetValue(note.UserId, out var login))
         {
-            allNotes = Repository.ListByPeriod(userId, DateTime.MinValue, DateTime.MaxValue);
-            covers = Media.FirstPhotos(userId);
+            login = long.TryParse(note.UserId, out var id) ? Accounts.FindById(id)?.User.Login ?? "unknown" : "unknown";
+            authors[note.UserId] = login;
         }
+        return login;
     }
 
     private static string Preview(string text) =>

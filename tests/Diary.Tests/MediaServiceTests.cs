@@ -157,4 +157,18 @@ public sealed class MediaServiceTests : IDisposable
 
         public void Delete(string storedName) => Stored.Remove(storedName);
     }
+
+    [Fact]
+    public void FirstPhotos_ByNoteIds_ReturnsOnlyRequestedNotes()
+    {
+        var first = Upload(10, "a.png", noteId: 1);
+        Upload(10, "b.png", noteId: 1);
+        Upload(10, "c.jpg", noteId: 2);
+        Upload(10, "clip.mp4", noteId: 3);
+
+        var photos = _service.FirstPhotosOfNotes([1L, 3L]);
+
+        Assert.Equal(first.StoredName, Assert.Single(photos).Value);
+        Assert.Empty(_service.FirstPhotosOfNotes([]));
+    }
 }

@@ -584,3 +584,6 @@ body {
 .storage-bar span { display: block; height: 100%; background: var(--btn-primary); transition: width .3s; }
 .storage-bar.warning span, .storage-bar.exceeded span { background: var(--error); }
 .storage-text { margin: 0 0 6px; font-size: 16px; }
+
+/* Автор публічної нотатки */
+.note-author { color: var(--placeholder); font-size: 14px; }
