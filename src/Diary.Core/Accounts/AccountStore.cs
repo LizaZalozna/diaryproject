@@ -68,6 +68,15 @@ public sealed class AccountStore
     public void SetPasswordHash(long userId, string hash) =>
         Execute("UPDATE users SET password_hash = @hash WHERE id = @id", ("@hash", hash), ("@id", userId));
 
+    public void DeleteUser(long userId)
+    {
+        var email = FindById(userId)?.User.Email;
+        Execute("DELETE FROM sessions WHERE user_id = @id", ("@id", userId));
+        if (email is not null)
+            Execute("DELETE FROM codes WHERE email = @e", ("@e", email));
+        Execute("DELETE FROM users WHERE id = @id", ("@id", userId));
+    }
+
     public void SetPremium(long userId, bool isPremium) =>
         Execute("UPDATE users SET is_premium = @p WHERE id = @id", ("@p", isPremium ? 1 : 0), ("@id", userId));
 

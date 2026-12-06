@@ -31,6 +31,7 @@ builder.Services.AddSingleton<CredentialsValidator>();
 builder.Services.AddScoped(sp => new AccountStore(sp.GetRequiredService<SqliteConnection>()));
 builder.Services.AddScoped<NoteSharing>();
 builder.Services.AddScoped<UserNames>();
+builder.Services.AddScoped<AccountDeletion>();
 builder.Services.AddScoped<ModerationService>();
 
 // Адміністратор (модерує публічні нотатки): логін і пароль — в appsettings.json, секція Admin.

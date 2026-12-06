@@ -2,6 +2,9 @@
 @inject CurrentUser User
 @inject AuthSession Session
 @inject MediaService Media
+@inject AuthService Auth
+@inject AccountDeletion Deletion
+@inject InAppNotifier Notifier
 @inject NavigationManager Nav
 
 <PageTitle>Profile</PageTitle>
@@ -33,14 +36,51 @@
                     <input type="checkbox" checked="@User.IsPremium" @onchange="TogglePremium" />
                     <span>Premium (demo switch)</span>
                 </label>
+                <button class="btn btn-secondary btn-small" @onclick="() => OpenDialog(ProfileDialog.Password)">Change password</button>
                 <button class="btn btn-secondary btn-wide" @onclick="SignOut">Sign out</button>
+                <button class="text-link danger-link" @onclick="() => OpenDialog(ProfileDialog.Delete)">Delete account</button>
             </div>
         </div>
     </div>
     <BottomNav />
+
+    @if (dialog == ProfileDialog.Password)
+    {
+        <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="password-title">
+            <form class="card dialog" @onsubmit="ChangePassword">
+                <p id="password-title" class="h3">Change password</p>
+                <input class="input" type="password" @bind="currentPassword" placeholder="Current password"
+                       aria-label="Current password" autocomplete="current-password" />
+                <input class="input" type="password" @bind="newPassword" placeholder="New password"
+                       aria-label="New password" autocomplete="new-password" />
+                <input class="input" type="password" @bind="confirmPassword" placeholder="Repeat new password"
+                       aria-label="Repeat new password" autocomplete="new-password" />
+                <button type="submit" class="btn">Save</button>
+                <button type="button" class="text-link" @onclick="CloseDialog">Cancel</button>
+            </form>
+        </div>
+    }
+
+    @if (dialog == ProfileDialog.Delete)
+    {
+        <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+            <form class="card dialog" @onsubmit="DeleteAccount">
+                <p id="delete-title" class="h3">Delete account?</p>
+                <p class="dialog-text">All your notes and media will be deleted for good. Enter your password to confirm.</p>
+                <input class="input" type="password" @bind="currentPassword" placeholder="Password"
+                       aria-label="Password" autocomplete="current-password" />
+                <button type="submit" class="btn">Delete</button>
+                <button type="button" class="text-link" @onclick="CloseDialog">Keep my account</button>
+            </form>
+        </div>
+    }
 </RequireSignIn>
 
 @code {
+    private enum ProfileDialog { None, Password, Delete }
+
+    private ProfileDialog dialog;
+    private string currentPassword = "", newPassword = "", confirmPassword = "";
     private long used;
     private long limit;
     private StorageStatus status;
@@ -63,6 +103,44 @@
         used = Media.UsedBytes(userId);
         limit = Media.LimitBytes(User.IsPremium);
         status = notify ? Media.CheckUsage(userId, User.IsPremium) : StorageLimit.GetStatus(used, limit);
+    }
+
+    private void OpenDialog(ProfileDialog which)
+    {
+        currentPassword = newPassword = confirmPassword = "";
+        dialog = which;
+    }
+
+    private void CloseDialog() => dialog = ProfileDialog.None;
+
+    private void ChangePassword()
+    {
+        try
+        {
+            Auth.ChangePassword(User.Account!.Id, currentPassword, newPassword, confirmPassword);
+            Notifier.Send(User.UserId!, "Пароль успішно змінено");
+            CloseDialog();
+        }
+        catch (ValidationException ex)
+        {
+            Notifier.ShowError(ex.Message);
+        }
+    }
+
+    private async Task DeleteAccount()
+    {
+        try
+        {
+            Deletion.Delete(User.Account!.Id, currentPassword);
+        }
+        catch (ValidationException ex)
+        {
+            Notifier.ShowError(ex.Message);
+            return;
+        }
+        await Session.SignOutAsync();
+        Notifier.Send("", "Обліковий запис видалено");
+        Nav.NavigateTo("/");
     }
 
     private async Task SignOut()

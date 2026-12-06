@@ -17,6 +17,7 @@ public sealed class AuthService
     public const string ExpiredCodeMessage = "Час дії коду вичерпано";
     public const string WrongCredentialsMessage = "Ви невірно ввели пароль або пошту/нікнейм";
     public const string UnknownEmailMessage = "Користувача з такою поштою не знайдено";
+    public const string WrongCurrentPasswordMessage = "Поточний пароль невірний";
 
     private readonly AccountStore _store;
     private readonly CredentialsValidator _validator;
@@ -101,6 +102,26 @@ public sealed class AuthService
         _store.SetPasswordHash(stored.User.Id, _hasher.Hash(newPassword));
         _store.DeleteCode(email.Trim(), CodePurpose.PasswordReset);
     }
+
+    /// <summary>Зміна пароля з профілю: потрібен поточний пароль.</summary>
+    public void ChangePassword(long userId, string currentPassword, string newPassword, string confirmation)
+    {
+        VerifyPassword(userId, currentPassword);
+        _validator.ValidatePassword(newPassword);
+        _validator.ValidatePasswordConfirmation(newPassword, confirmation);
+        _store.SetPasswordHash(userId, _hasher.Hash(newPassword));
+    }
+
+    /// <summary>Перевіряє пароль користувача перед чутливою дією (зміна пароля, видалення акаунта).</summary>
+    public void VerifyPassword(long userId, string password)
+    {
+        var stored = _store.FindById(userId);
+        if (stored is null || !_hasher.Verify(password ?? string.Empty, stored.PasswordHash))
+            throw new ValidationException(WrongCurrentPasswordMessage);
+    }
+
+    /// <summary>Видаляє обліковий запис разом із сесіями й кодами (нотатки видаляє AccountDeletion).</summary>
+    public void DeleteAccount(long userId) => _store.DeleteUser(userId);
 
     public string CreateSession(long userId)
     {

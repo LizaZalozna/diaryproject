@@ -201,6 +201,15 @@ public sealed class NoteRepository
         transaction.Commit();
     }
 
+    /// <summary>Прибирає користувача з усіх групових нотаток (наприклад, після видалення акаунта).</summary>
+    public void RemoveMemberEverywhere(string userId)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "DELETE FROM note_members WHERE user_id = @user";
+        AddParameter(cmd, "@user", userId);
+        cmd.ExecuteNonQuery();
+    }
+
     /// <summary>Id користувачів, з якими поділилися нотаткою.</summary>
     public IReadOnlyList<string> ListMembers(long noteId)
     {

@@ -666,3 +666,8 @@ body {
 
 /* Помилка форми — та сама плашка зверху, але з червоною рамкою */
 .toast.toast-error { background: var(--surface); color: var(--error); border-color: var(--error); border-width: 3px; }
+
+/* Профіль: небезпечна дія */
+.danger-link { color: var(--error); align-self: center; font-size: 20px; }
+.form > .btn-small { align-self: center; width: auto; margin-top: 4px; }
+.dialog .input { text-align: left; }
