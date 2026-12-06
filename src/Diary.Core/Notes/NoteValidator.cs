@@ -14,9 +14,9 @@ public sealed class NoteValidator
     {
         var trimmed = title?.Trim() ?? string.Empty;
         if (trimmed.Length == 0)
-            throw new ValidationException("Введіть назву нотатки");
+            throw new ValidationException("Enter a note title");
         if (trimmed.Length > TitleMaxLength)
-            throw new ValidationException($"Назва має містити не більше {TitleMaxLength} символів");
+            throw new ValidationException($"Title must be at most {TitleMaxLength} characters");
         return trimmed;
     }
 
@@ -24,10 +24,10 @@ public sealed class NoteValidator
     public string ValidateText(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
-            throw new ValidationException("Введіть текст нотатки");
+            throw new ValidationException("Enter the note text");
         var value = text;
         if (value.Length > TextMaxLength)
-            throw new ValidationException($"Текст має містити не більше {TextMaxLength} символів");
+            throw new ValidationException($"Text must be at most {TextMaxLength} characters");
         return value;
     }
 
@@ -35,15 +35,15 @@ public sealed class NoteValidator
     public string ValidateCategory(string? category)
     {
         var match = Categories.FirstOrDefault(c => string.Equals(c, category?.Trim(), StringComparison.OrdinalIgnoreCase));
-        return match ?? throw new ValidationException("Оберіть категорію");
+        return match ?? throw new ValidationException("Choose a category");
     }
 
-    /// <summary>Групові нотатки доступні лише з Premium.</summary>
+    /// <summary>Group notes require Premium.</summary>
     public void ValidateAccess(AccessLevel access, bool isPremium)
     {
         if (!Enum.IsDefined(access))
-            throw new ValidationException("Оберіть тип доступу");
+            throw new ValidationException("Choose an access type");
         if (access == AccessLevel.Group && !isPremium)
-            throw new ValidationException("Групові нотатки доступні лише з Premium");
+            throw new ValidationException("Group notes require Premium");
     }
 }

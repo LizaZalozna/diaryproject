@@ -34,7 +34,7 @@ public sealed partial class LocalFileStorage : IFileStorage
     private string PathFor(string storedName) =>
         StoredNamePattern().IsMatch(storedName)
             ? Path.Combine(_root, storedName)
-            : throw new ArgumentException("Некоректне ім'я файлу", nameof(storedName));
+            : throw new ArgumentException("Invalid file name", nameof(storedName));
 
     [GeneratedRegex("^[0-9a-f]{32}\\.[a-z0-9]{2,4}$")]
     private static partial Regex StoredNamePattern();

@@ -7,8 +7,8 @@ namespace Diary.Core.Storage;
 /// </summary>
 public sealed class StorageService
 {
-    public const string WarningMessage = "Сховище заповнене на 80 % або більше";
-    public const string ExceededMessage = "Сховище переповнене: нові медіафайли не завантажуються";
+    public const string WarningMessage = "Storage is 80% full or more";
+    public const string ExceededMessage = "Storage is full: new media can't be uploaded";
 
     private readonly INotifier _notifier;
     private readonly Func<bool, long> _limitFor;

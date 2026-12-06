@@ -8,7 +8,7 @@ namespace Diary.Core.Media;
 /// </summary>
 public sealed class MediaService
 {
-    public const string NoSpaceMessage = "Недостатньо місця у сховищі: файл не завантажено";
+    public const string NoSpaceMessage = "Not enough storage space: file not uploaded";
 
     private readonly MediaRepository _repository;
     private readonly IFileStorage _files;

@@ -25,14 +25,14 @@ public class MediaValidatorTests
     public void UnsupportedType_Throws(string? fileName)
     {
         var ex = Assert.Throws<ValidationException>(() => _validator.Validate(fileName, 1024));
-        Assert.Equal("Цей тип файлу не підтримується", ex.Message);
+        Assert.Equal("This file type is not supported", ex.Message);
     }
 
     [Fact]
     public void EmptyFile_Throws()
     {
         var ex = Assert.Throws<ValidationException>(() => _validator.Validate("photo.jpg", 0));
-        Assert.Equal("Файл порожній", ex.Message);
+        Assert.Equal("The file is empty", ex.Message);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class MediaValidatorTests
     public void FileOverMaxSize_Throws()
     {
         var ex = Assert.Throws<ValidationException>(() => _validator.Validate("photo.jpg", MediaValidator.MaxFileBytes + 1));
-        Assert.Equal("Файл має бути не більшим за 20 МБ", ex.Message);
+        Assert.Equal("File must be 20 MB or smaller", ex.Message);
     }
 
     [Theory]

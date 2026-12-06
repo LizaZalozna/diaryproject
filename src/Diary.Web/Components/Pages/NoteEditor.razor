@@ -253,13 +253,13 @@
             if (original is null)
             {
                 id = Repository.Add(new Note(0, userId, validTitle, validText, validCategory, access, DateTime.Now));
-                Notifier.Send(userId, "Нотатку створено");
+                Notifier.Send(userId, "Note created");
             }
             else
             {
                 id = original.Id;
                 Repository.Update(original with { Title = validTitle, Text = validText, Category = validCategory, Access = access });
-                Notifier.Send(userId, "Нотатку оновлено");
+                Notifier.Send(userId, "Note updated");
             }
 
             if (isAuthor)
@@ -267,7 +267,7 @@
                 Repository.SetMembers(id, members?.Select(m => m.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)) ?? []);
                 Moderation.OnSaved(id, access);
                 if (access == AccessLevel.Public)
-                    Notifier.Send(userId, "Нотатку надіслано на перевірку");
+                    Notifier.Send(userId, "Note sent for review");
             }
 
             // Медіа зберігаються після нотатки; попередження про сховище (якщо буде) замінить повідомлення вище.

@@ -26,11 +26,11 @@ public sealed class MediaValidator
     {
         var extension = Path.GetExtension(fileName ?? string.Empty);
         if (!Types.TryGetValue(extension, out var type))
-            throw new ValidationException("Цей тип файлу не підтримується");
+            throw new ValidationException("This file type is not supported");
         if (sizeBytes <= 0)
-            throw new ValidationException("Файл порожній");
+            throw new ValidationException("The file is empty");
         if (sizeBytes > MaxFileBytes)
-            throw new ValidationException("Файл має бути не більшим за 20 МБ");
+            throw new ValidationException("File must be 20 MB or smaller");
         return type.Kind;
     }
 

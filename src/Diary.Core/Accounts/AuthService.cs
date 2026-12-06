@@ -11,13 +11,13 @@ public sealed class AuthService
     public static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(15);
     public static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(30);
 
-    public const string EmailTakenMessage = "Цей e-mail вже зайнятий";
-    public const string LoginTakenMessage = "Цей логін вже зайнятий";
-    public const string WrongCodeMessage = "Невірний код підтвердження";
-    public const string ExpiredCodeMessage = "Час дії коду вичерпано";
-    public const string WrongCredentialsMessage = "Ви невірно ввели пароль або пошту/нікнейм";
-    public const string UnknownEmailMessage = "Користувача з такою поштою не знайдено";
-    public const string WrongCurrentPasswordMessage = "Поточний пароль невірний";
+    public const string EmailTakenMessage = "This email is already taken";
+    public const string LoginTakenMessage = "This login is already taken";
+    public const string WrongCodeMessage = "Wrong confirmation code";
+    public const string ExpiredCodeMessage = "The code has expired";
+    public const string WrongCredentialsMessage = "Wrong login/email or password";
+    public const string UnknownEmailMessage = "No user with this email";
+    public const string WrongCurrentPasswordMessage = "Current password is wrong";
 
     private readonly AccountStore _store;
     private readonly CredentialsValidator _validator;
@@ -150,8 +150,8 @@ public sealed class AuthService
     {
         var code = _newCode();
         _store.SaveCode(email, purpose, code, _utcNow() + CodeLifetime);
-        var subject = purpose == CodePurpose.Registration ? "Підтвердження реєстрації" : "Відновлення пароля";
-        _mail.Send(email, subject, $"Ваш код підтвердження: {code}. Код дійсний 15 хвилин.");
+        var subject = purpose == CodePurpose.Registration ? "Confirm your registration" : "Password reset";
+        _mail.Send(email, subject, $"Your confirmation code: {code}. It is valid for 15 minutes.");
     }
 
     private void CheckCode(string email, CodePurpose purpose, string code)

@@ -76,7 +76,7 @@ public sealed class NoteRepository
         cmd.CommandText = "DELETE FROM notes WHERE id = @id";
         AddParameter(cmd, "@id", id);
         if (cmd.ExecuteNonQuery() == 0)
-            throw new NotFoundException($"Нотатку з id {id} не знайдено");
+            throw new NotFoundException($"Note with id {id} not found");
         SetMembers(id, []);
         ClearReview(id);
     }

@@ -77,7 +77,7 @@
     private void Decide(Note note, bool approve)
     {
         if (approve) Reviews.Approve(note.Id); else Reviews.Reject(note.Id);
-        Notifier.Send(User.UserId!, approve ? "Нотатку опубліковано" : "Нотатку відхилено");
+        Notifier.Send(User.UserId!, approve ? "Note published" : "Note rejected");
         Load();
     }
 

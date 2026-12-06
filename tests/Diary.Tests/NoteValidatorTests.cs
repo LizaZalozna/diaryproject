@@ -41,7 +41,7 @@ public class NoteValidatorTests
     {
         var ex = Assert.Throws<ValidationException>(() => _validator.ValidateTitle(title));
 
-        Assert.Equal("Введіть назву нотатки", ex.Message);
+        Assert.Equal("Enter a note title", ex.Message);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class NoteValidatorTests
 
         var ex = Assert.Throws<ValidationException>(() => _validator.ValidateTitle(title));
 
-        Assert.Equal("Назва має містити не більше 100 символів", ex.Message);
+        Assert.Equal("Title must be at most 100 characters", ex.Message);
     }
 
     [Theory]
@@ -62,7 +62,7 @@ public class NoteValidatorTests
     {
         var ex = Assert.Throws<ValidationException>(() => _validator.ValidateText(text));
 
-        Assert.Equal("Введіть текст нотатки", ex.Message);
+        Assert.Equal("Enter the note text", ex.Message);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public class NoteValidatorTests
     {
         var ex = Assert.Throws<ValidationException>(() => _validator.ValidateCategory(category));
 
-        Assert.Equal("Оберіть категорію", ex.Message);
+        Assert.Equal("Choose a category", ex.Message);
     }
 
     [Theory]
@@ -128,6 +128,6 @@ public class NoteValidatorTests
     {
         var ex = Assert.Throws<ValidationException>(() => _validator.ValidateAccess((AccessLevel)42, isPremium: true));
 
-        Assert.Equal("Оберіть тип доступу", ex.Message);
+        Assert.Equal("Choose an access type", ex.Message);
     }
 }

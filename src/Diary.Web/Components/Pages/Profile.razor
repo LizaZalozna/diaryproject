@@ -118,7 +118,7 @@
         try
         {
             Auth.ChangePassword(User.Account!.Id, currentPassword, newPassword, confirmPassword);
-            Notifier.Send(User.UserId!, "Пароль успішно змінено");
+            Notifier.Send(User.UserId!, "Password changed");
             CloseDialog();
         }
         catch (ValidationException ex)
@@ -139,7 +139,7 @@
             return;
         }
         await Session.SignOutAsync();
-        Notifier.Send("", "Обліковий запис видалено");
+        Notifier.Send("", "Account deleted");
         Nav.NavigateTo("/");
     }
 

@@ -6,7 +6,7 @@ namespace Diary.Core.Notes;
 /// </summary>
 public sealed class ModerationService
 {
-    public const string NotPendingMessage = "Ця нотатка не чекає на перевірку";
+    public const string NotPendingMessage = "This note is not waiting for review";
 
     private readonly NoteRepository _notes;
 
@@ -27,7 +27,7 @@ public sealed class ModerationService
 
     private void Decide(long noteId, ReviewStatus decision)
     {
-        var note = _notes.GetById(noteId) ?? throw new NotFoundException($"Нотатку з id {noteId} не знайдено");
+        var note = _notes.GetById(noteId) ?? throw new NotFoundException($"Note with id {noteId} not found");
         if (note.Access != AccessLevel.Public || _notes.ReviewOfPublic(noteId) != ReviewStatus.Pending)
             throw new ValidationException(NotPendingMessage);
         _notes.SetReview(noteId, decision);

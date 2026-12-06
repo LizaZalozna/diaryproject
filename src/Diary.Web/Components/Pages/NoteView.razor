@@ -147,7 +147,7 @@
     {
         if (note is null) return;
         if (approve) Moderation.Approve(note.Id); else Moderation.Reject(note.Id);
-        Notifier.Send(User.UserId!, approve ? "Нотатку опубліковано" : "Нотатку відхилено");
+        Notifier.Send(User.UserId!, approve ? "Note published" : "Note rejected");
         Nav.NavigateTo("admin");
     }
 
@@ -159,7 +159,7 @@
         if (note is null || !isOwner) return;
         Media.RemoveAllForNote(note.Id);
         Repository.Delete(note.Id);
-        Notifier.Send(note.UserId, "Нотатку видалено");
+        Notifier.Send(note.UserId, "Note deleted");
         Nav.NavigateTo("notes");
     }
 }

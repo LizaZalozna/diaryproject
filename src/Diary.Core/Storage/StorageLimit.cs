@@ -22,13 +22,13 @@ public static class StorageLimit
     {
         EnsurePositiveLimit(limitBytes);
         if (fileBytes <= 0)
-            throw new ValidationException("Розмір файлу має бути більшим за нуль");
+            throw new ValidationException("File size must be greater than zero");
         return usedBytes + fileBytes <= limitBytes;
     }
 
     private static void EnsurePositiveLimit(long limitBytes)
     {
         if (limitBytes <= 0)
-            throw new ValidationException("Ліміт сховища має бути більшим за нуль");
+            throw new ValidationException("Storage limit must be greater than zero");
     }
 }

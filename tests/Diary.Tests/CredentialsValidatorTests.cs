@@ -19,12 +19,12 @@ public class CredentialsValidatorTests
     }
 
     [Theory]
-    [InlineData(null, "Пароль має містити мінімум 8 символів")]
-    [InlineData("", "Пароль має містити мінімум 8 символів")]
-    [InlineData("Qwerty1", "Пароль має містити мінімум 8 символів")]                                                              // 7 символів
-    [InlineData("a12345678901234567890123456789012345678901234567890123456789012bc", "Пароль має містити не більше 64 символів")] // 65 символів
-    [InlineData("abcdefgh", "Пароль має містити літеру і цифру")]
-    [InlineData("12345678", "Пароль має містити літеру і цифру")]
+    [InlineData(null, "Password must be at least 8 characters")]
+    [InlineData("", "Password must be at least 8 characters")]
+    [InlineData("Qwerty1", "Password must be at least 8 characters")]                                                              // 7 символів
+    [InlineData("a12345678901234567890123456789012345678901234567890123456789012bc", "Password must be at most 64 characters")] // 65 символів
+    [InlineData("abcdefgh", "Password must contain a letter and a digit")]
+    [InlineData("12345678", "Password must contain a letter and a digit")]
     public void ValidatePassword_InvalidPassword_ThrowsWithMessage(string? password, string expectedMessage)
     {
         var ex = Assert.Throws<ValidationException>(() => _validator.ValidatePassword(password));
@@ -48,7 +48,7 @@ public class CredentialsValidatorTests
     {
         var ex = Assert.Throws<ValidationException>(() => _validator.ValidatePasswordConfirmation(password, confirmation));
 
-        Assert.Equal("Паролі не збігаються", ex.Message);
+        Assert.Equal("Passwords don't match", ex.Message);
     }
 
     [Theory]
@@ -89,7 +89,7 @@ public class CredentialsValidatorTests
     {
         var ex = Assert.Throws<ValidationException>(() => _validator.ValidateConfirmationCode(code));
 
-        Assert.Equal("Код має складатися з 6 цифр", ex.Message);
+        Assert.Equal("Code must be 6 digits", ex.Message);
     }
 
     [Theory]

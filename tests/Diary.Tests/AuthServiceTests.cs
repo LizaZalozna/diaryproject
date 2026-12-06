@@ -152,7 +152,7 @@ public sealed partial class AuthServiceTests : IDisposable
 
         var ex = Assert.Throws<ValidationException>(
             () => _auth.ResetPassword(Email, LastCode(), "NewPass456", "NewPass457"));
-        Assert.Equal("Паролі не збігаються", ex.Message);
+        Assert.Equal("Passwords don't match", ex.Message);
     }
 
     [Fact]

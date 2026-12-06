@@ -31,7 +31,7 @@
             var user = Auth.ConfirmRegistration(Flow.PendingEmail!, code);
             await Session.SignInAsync(user);
             Flow.PendingEmail = null;
-            Notifier.Send(user.Id.ToString(), "Обліковий запис створено");
+            Notifier.Send(user.Id.ToString(), "Account created");
             Nav.NavigateTo("notes");
         }
         catch (ValidationException ex)
