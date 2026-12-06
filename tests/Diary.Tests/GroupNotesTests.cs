@@ -134,10 +134,9 @@ public sealed class GroupNotesTests : IDisposable
     [InlineData("")]
     [InlineData(" , ; ")]
     [InlineData(null)]
-    public void ResolveMembers_Empty_Throws(string? input)
+    public void ResolveMembers_Empty_ReturnsNoMembers(string? input)
     {
-        var ex = Assert.Throws<ValidationException>(() => _sharing.ResolveMembers(input, _vlad));
-        Assert.Equal(NoteSharing.EmptyMessage, ex.Message);
+        Assert.Empty(_sharing.ResolveMembers(input, _vlad));
     }
 
     [Theory]

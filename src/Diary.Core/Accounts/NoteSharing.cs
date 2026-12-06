@@ -4,7 +4,6 @@ namespace Diary.Core.Accounts;
 public sealed class NoteSharing
 {
     public const int MaxMembers = 10;
-    public const string EmptyMessage = "Enter who to share the note with";
     public const string SelfMessage = "You can't share a note with yourself";
     public static readonly string TooManyMessage = $"A group note can be shared with at most {MaxMembers} users";
 
@@ -15,7 +14,7 @@ public sealed class NoteSharing
 
     public static string NotFoundMessage(string login) => $"User \u201c{login}\u201d not found";
 
-    /// <summary>"liza, @nastya" → користувачі; повтори ігноруються.</summary>
+    /// <summary>"liza, @nastya" → користувачі; повтори ігноруються. Порожній список дозволений — учасників можна додати пізніше.</summary>
     public IReadOnlyList<User> ResolveMembers(string? input, string authorId)
     {
         var logins = (input ?? string.Empty)
@@ -25,8 +24,6 @@ public sealed class NoteSharing
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (logins.Count == 0)
-            throw new ValidationException(EmptyMessage);
         if (logins.Count > MaxMembers)
             throw new ValidationException(TooManyMessage);
 
